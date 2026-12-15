@@ -98,3 +98,55 @@ def redis_url():
         host = contenedor.get_container_host_ip()
         puerto = contenedor.get_exposed_port(6379)
         yield f"redis://{host}:{puerto}/0"
+
+
+@pytest.fixture(scope="module")
+def dynamodb_local_url():
+    """DynamoDB Local (amazon/dynamodb-local): no hay módulo dedicado en
+    testcontainers, así que se usa el `DockerContainer` genérico."""
+    from testcontainers.core.container import DockerContainer
+
+    with DockerContainer("amazon/dynamodb-local:latest").with_exposed_ports(8000) as contenedor:
+        host = contenedor.get_container_host_ip()
+        puerto = contenedor.get_exposed_port(8000)
+        yield f"http://{host}:{puerto}"
+
+
+@pytest.fixture(scope="module")
+def elasticsearch_url():
+    from testcontainers.elasticsearch import ElasticSearchContainer
+
+    with ElasticSearchContainer("docker.elastic.co/elasticsearch/elasticsearch:8.15.3") as contenedor:
+        yield contenedor.get_url()
+
+
+def _esperar_cassandra(contact_points: list[str], puerto: int, intentos: int = 30) -> None:
+    """Cassandra tarda bastante en estar realmente listo tras levantar el puerto."""
+    import time
+
+    from cassandra.cluster import Cluster
+
+    ultimo_error: Exception | None = None
+    for _ in range(intentos):
+        try:
+            cluster = Cluster(contact_points, port=puerto)
+            sesion = cluster.connect()
+            sesion.execute("SELECT now() FROM system.local")
+            cluster.shutdown()
+            return
+        except Exception as error:
+            ultimo_error = error
+            time.sleep(2)
+    raise RuntimeError(f"Cassandra no respondió tras varios intentos: {ultimo_error}")
+
+
+@pytest.fixture(scope="module")
+def cassandra_contact_points():
+    """No hay módulo dedicado en testcontainers para Cassandra: `DockerContainer` genérico."""
+    from testcontainers.core.container import DockerContainer
+
+    with DockerContainer("cassandra:4.1").with_exposed_ports(9042) as contenedor:
+        host = contenedor.get_container_host_ip()
+        puerto = contenedor.get_exposed_port(9042)
+        _esperar_cassandra([host], puerto)
+        yield [host], puerto

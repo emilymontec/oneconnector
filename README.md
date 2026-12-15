@@ -35,6 +35,14 @@ GestorBases  ──► decide qué adaptador usar según el nombre ("ventas", "l
 | `mongodb`                   | MongoDB              | `AdaptadorMongo`       |
 | `firebase`                  | Firestore            | `AdaptadorFirebase`    |
 | `redis`                     | Redis (clave-valor)  | `AdaptadorRedis`       |
+| `memoria`                   | En memoria de Python (sin servidor) | `AdaptadorMemoria` (Fase 8) |
+| `dynamodb`                  | Amazon DynamoDB       | `AdaptadorDynamoDB` (Fase 8) |
+| `elasticsearch`, `opensearch` | Elasticsearch / OpenSearch (búsqueda de texto completo) | `AdaptadorElasticsearch` (Fase 8) |
+| `cassandra`                 | Apache Cassandra (escritura masiva) | `AdaptadorCassandra` (Fase 8) |
+
+¿Quieres agregar un motor que no está en la lista? Ver
+`docs/nuevo_adaptador.md` — el criterio de éxito de la Fase 8 es que
+sea un solo archivo nuevo más un par de líneas en `factory.py`.
 
 ## 3. Instalación local
 
@@ -168,23 +176,28 @@ razonable. Si pides uno que el motor no soporta, se lanza
 `OperadorNoSoportado` con un mensaje claro, en vez de fallar en
 silencio o con un error oscuro del driver:
 
-| Operador     | SQL (SQLAlchemy) | MongoDB | Redis | Firebase |
-|--------------|:---:|:---:|:---:|:---:|
-| `igual`      | ✅ | ✅ | ✅ | ✅ |
-| `distinto`   | ✅ | ✅ | ✅ | ✅ |
-| `mayor_que`  | ✅ | ✅ | ✅ | ✅ |
-| `menor_que`  | ✅ | ✅ | ✅ | ✅ |
-| `en_lista`   | ✅ | ✅ | ✅ | ✅ |
-| `contiene`   | ✅ | ✅ | ❌ | ❌ |
-| `ordenar_por`| ✅ | ✅ | ✅ (en cliente) | ✅ |
-| `limite`/`desde` | ✅ (`LIMIT`/`OFFSET`) | ✅ (`.limit()`/`.skip()`) | ✅ (en cliente) | ✅ (`.limit()`/`.offset()`) |
-| `proyeccion` | ✅ | ✅ | ✅ (en cliente) | ✅ (`.select()`) |
+| Operador     | SQL (SQLAlchemy) | MongoDB | Redis | Firebase | Memoria | DynamoDB | Elasticsearch | Cassandra |
+|--------------|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| `igual`      | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `distinto`   | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `mayor_que`  | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `menor_que`  | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `en_lista`   | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `contiene`   | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ (vía `FilterExpression`) | ✅ (texto completo real) | ❌ |
+| `ordenar_por`| ✅ | ✅ | ✅ (en cliente) | ✅ | ✅ | ✅ (en cliente) | ✅ (nativo) | ✅ (en cliente) |
+| `limite`/`desde` | ✅ (`LIMIT`/`OFFSET`) | ✅ (`.limit()`/`.skip()`) | ✅ (en cliente) | ✅ (`.limit()`/`.offset()`) | ✅ | ✅ (en cliente) | ✅ (`size`/`from`) | ✅ (en cliente) |
+| `proyeccion` | ✅ | ✅ | ✅ (en cliente) | ✅ (`.select()`) | ✅ | ✅ (en cliente) | ✅ (`_source`) | ✅ (nativo, `SELECT col1, col2`) |
+| `cursor`     | ✅ | ✅ | ✅ (en cliente) | ❌ | ✅ | ✅ (en cliente) | ✅ (nativo, `search_after`) | ✅ (en cliente) |
 
-`contiene` no está soportado en Redis ni Firebase a propósito: ninguno
-de los dos tiene una forma eficiente de buscar subcadenas (Redis lo
-tendría que hacer trayendo todo a memoria; Firestore no tiene operador
-de subcadena nativo), así que en vez de simularlo mal se rechaza con
-un error explícito.
+`contiene` no está soportado en Redis, Firebase ni Cassandra a
+propósito: ninguno tiene una forma eficiente de buscar subcadenas
+(Redis lo tendría que hacer trayendo todo a memoria; Firestore no
+tiene operador de subcadena nativo; CQL de Cassandra solo tiene
+`CONTAINS` para columnas de tipo colección, no para texto libre), así
+que en vez de simularlo mal se rechaza con un error explícito. Si
+necesitas búsqueda de texto completo de verdad, **Elasticsearch es el
+motor pensado para eso** — ahí `contiene` no es una subcadena simulada,
+es búsqueda real con analizador y scoring de relevancia.
 
 ### Paginación: tope por defecto y cursor (Fase 3)
 
@@ -388,6 +401,10 @@ lote no deja datos a medio escribir"):
 | Redis | ✅ atómico real (un pipeline `MULTI`/`EXEC`) | ⚠️ secuencial, NO atómico (cada actualización es un `GET`+decidir+`SET`) |
 | Firebase | ✅ atómico real (un `batch()`, máx. 500 operaciones) | ✅ atómico real (mismo `batch()`) |
 | MongoDB | ⚠️ atómico SOLO si el servidor es un replica set/clúster con sharding (necesario para transacciones multi-documento); si es standalone, cae a `insert_many`/`update_many` sin transacción y lo deja registrado en el log | (mismo caso) |
+| Memoria (Fase 8) | ✅ atómico real (copia de respaldo en memoria, restaurada si algo falla) | ✅ atómico real (mismo mecanismo) |
+| DynamoDB (Fase 8) | ✅ atómico real (`transact_write_items`, máx. 100 operaciones) | ✅ atómico real (mismo mecanismo) |
+| Elasticsearch (Fase 8) | ⚠️ un solo viaje de red (bulk API), pero NO atómico: cada documento se indexa de forma independiente | usa `update_by_query` (una sola llamada sobre todos los que matchean, pero tampoco es una transacción) |
+| Cassandra (Fase 8) | ⚠️ `BatchStatement` LOGGED: garantiza que TODO se aplica tarde o temprano (ni siquiera si el coordinador se cae a mitad), pero no da aislamiento tipo SQL, y no detecta `id` duplicados (a diferencia de `insertar()` individual, que sí usa una LWT) | mismo mecanismo |
 
 Donde dice "⚠️", si el adaptador no puede dar la garantía completa, lo
 dice — ver el docstring de cada adaptador (`adapters/*.py`) para el
@@ -905,50 +922,101 @@ existe donde sí se ve la petición HTTP entrante.
 - Guarda `firebase-admin.json`, `.env`, `config/databases.yaml` y `config/clientes.yaml` fuera del control de versiones (ya están en `.gitignore`).
 - `bandit` y `pip-audit` corren en cada CI (ver sección 10) — revisa sus hallazgos antes de ignorarlos.
 
-## 15. Pendientes / lo que deberías revisar según tu caso
+## 15. Nuevos adaptadores (Fase 8)
+
+Además de los 4 originales (SQL, MongoDB, Firebase, Redis), el
+conector trae:
+
+- **`AdaptadorMemoria`** (`tipo: memoria`): vive en un diccionario de
+  Python, sin servidor ni credenciales. Soporta el contrato COMPLETO,
+  incluyendo transacciones reales (`gestor.transaccion()`) e
+  `insertar_muchos`/`actualizar_muchos`/`upsert` atómicos de verdad —
+  es el único adaptador NoSQL/genérico del proyecto que puede dar esas
+  garantías sin "peros", precisamente porque todo ocurre en un solo
+  proceso Python protegido por un lock. Sirve para prototipar la forma
+  de tus datos antes de conectar una base real, y es el adaptador de
+  referencia más corto para aprender a escribir uno nuevo.
+- **`AdaptadorDynamoDB`** (`tipo: dynamodb`): usa `transact_write_items`
+  para lotes atómicos reales (hasta 100 operaciones). Asume `id` (tipo
+  `S`) como clave de partición de tus tablas — créalas tú, el
+  adaptador no hace DDL.
+- **`AdaptadorElasticsearch`** (`tipo: elasticsearch`/`opensearch`): el
+  único adaptador donde `contiene` es búsqueda de texto completo real
+  (con analizador y scoring), no una subcadena simulada. Usa
+  `search_after` nativo para la paginación por cursor.
+- **`AdaptadorCassandra`** (`tipo: cassandra`): pensado para escritura
+  masiva. `contiene` NO está soportado (CQL no tiene búsqueda de texto
+  libre), y filtrar por columnas que no son la clave de partición
+  necesita `ALLOW FILTERING` (documentado como lo que es: un
+  recorrido, no una consulta indexada).
+
+### La suite de pruebas de contrato
+
+`tests/contrato_adaptador.py` define ~20 pruebas (CRUD, cada operador,
+orden, paginación, proyección, cursor, lotes, upsert, `iterar()`,
+transacciones) que CUALQUIER adaptador debe pasar. Las pruebas de un
+operador/capacidad que el adaptador no declara soportar se SALTAN
+solas — no hace falta soportar todo para pasar la suite, solo cumplir
+lo que se declara. `tests/test_adaptador_memoria.py` la corre contra
+`AdaptadorMemoria` (las 20 pasan, 0 saltos, porque lo soporta todo); los
+archivos de integración de Mongo/Redis/SQL/DynamoDB/Elasticsearch/
+Cassandra en `tests/integracion/` la corren contra motores reales.
+
+### Agregar un motor nuevo
+
+Ver `docs/nuevo_adaptador.md` (guía paso a paso) y
+`docs/plantilla_adaptador.py` (plantilla para copiar). El criterio de
+éxito de la Fase 8: un solo archivo nuevo en
+`src/universal_db/adapters/`, un par de líneas en `factory.py`, y un
+archivo de pruebas que herede `ContratoAdaptador`.
+
+## 16. Pendientes / lo que deberías revisar según tu caso
 
 Las Fases 1 (pruebas de integración y calidad), 2 (contrato de consultas
 unificado), 3 (paginación y rendimiento), 4 (seguridad), 5 (operadores
-de escritura y consistencia), 6 (esquemas, validación y migraciones) y
-7 (observabilidad) del roadmap ya están implementadas: `testcontainers`,
-cobertura con `pytest-cov`, ruff/mypy/pre-commit, el objeto `Consulta`,
-el tope por defecto de `buscar()`, la paginación por cursor, el
-generador `iterar()`, la caché opcional con Redis, el benchmark de
-rendimiento, los índices recomendados, autenticación por API key,
-permisos por cliente, validación de identificadores SQL, rate limiting,
-redacción de campos sensibles, auditoría de escrituras,
-`bandit`/`pip-audit` en CI, `insertar_muchos()`/`actualizar_muchos()`
-(atómicos de verdad en SQL, Redis y Firebase; en Mongo solo si el
-servidor soporta transacciones multi-documento), `upsert()` (atómico
-nativo en Mongo), transacciones reales dentro de SQL
-(`gestor.transaccion()`), Saga con reintentos por paso y tiempo máximo,
-idempotencia opcional en las operaciones de escritura, esquemas por
-tabla con Pydantic (`AdaptadorConEsquema`), `comparar_esquema_sql()`,
-Alembic (`migrations/`), el comando de introspección
+de escritura y consistencia), 6 (esquemas, validación y migraciones),
+7 (observabilidad) y 8 (nuevos adaptadores) del roadmap ya están
+implementadas: `testcontainers`, cobertura con `pytest-cov`,
+ruff/mypy/pre-commit, el objeto `Consulta`, el tope por defecto de
+`buscar()`, la paginación por cursor, el generador `iterar()`, la caché
+opcional con Redis, el benchmark de rendimiento, los índices
+recomendados, autenticación por API key, permisos por cliente,
+validación de identificadores SQL, rate limiting, redacción de campos
+sensibles, auditoría de escrituras, `bandit`/`pip-audit` en CI,
+`insertar_muchos()`/`actualizar_muchos()` (atómicos de verdad en SQL,
+Redis, Firebase, Memoria y DynamoDB; en Mongo solo si el servidor
+soporta transacciones multi-documento; en Elasticsearch/Cassandra con
+matices, ver sección 7), `upsert()` (atómico nativo en Mongo),
+transacciones reales dentro de SQL y Memoria (`gestor.transaccion()`),
+Saga con reintentos por paso y tiempo máximo, idempotencia opcional en
+las operaciones de escritura, esquemas por tabla con Pydantic
+(`AdaptadorConEsquema`), `comparar_esquema_sql()`, Alembic
+(`migrations/`), el comando de introspección
 (`scripts/generar_esquema.py`), métricas Prometheus
 (`AdaptadorConObservabilidad`, `/metricas`), un dashboard de ejemplo en
-Grafana, trazas con OpenTelemetry, `request_id` en los logs, y
-`/salud/viva`+`/salud/lista` (liveness/readiness). Lo que sigue abierto
-(Fase 8 en adelante):
+Grafana, trazas con OpenTelemetry, `request_id` en los logs,
+`/salud/viva`+`/salud/lista` (liveness/readiness), los adaptadores de
+DynamoDB/Elasticsearch/Cassandra/Memoria, y la suite de pruebas de
+contrato (`tests/contrato_adaptador.py`) con su guía para escribir
+adaptadores nuevos (`docs/nuevo_adaptador.md`). Lo que sigue abierto
+(Fase 9 en adelante):
 
 - **JWT como alternativa a API key**: el roadmap pedía "API key o JWT"; se implementó API key (ver sección 14). JWT queda como extensión posible, acotada a `ControlAcceso.autenticar()`.
 - **Rate limiting distribuido**: el limitador actual es por proceso (ver sección 14); para un límite exacto con varios workers/réplicas, el contador tendría que vivir en Redis.
 - **Auditoría de lecturas**: hoy solo se audita escritura/eliminación (como pide el roadmap); auditar también `buscar()` sería mucho más ruido de log y no estaba en el criterio de éxito de la Fase 4.
-- **Transacciones reales en Mongo/Redis/Firebase**: `gestor.transaccion()` hoy solo funciona con SQL (ver sección 7); Mongo podría sumarse con sesiones si siempre corre como replica set, pero eso no se puede asumir por defecto.
+- **Transacciones reales en Mongo/Redis/Firebase/Elasticsearch/Cassandra**: `gestor.transaccion()` hoy solo funciona con SQL y Memoria (ver sección 7); Mongo podría sumarse con sesiones si siempre corre como replica set, pero eso no se puede asumir por defecto.
 - **ON CONFLICT nativo para `upsert()` en SQL**: la versión actual es "buscar, luego decidir" dentro de una transacción (ver sección 7); una versión por dialecto (`INSERT ... ON CONFLICT` en Postgres/SQLite, `ON DUPLICATE KEY UPDATE` en MySQL) sería más segura ante concurrencia, pero exige que el filtro coincida con una restricción UNIQUE real de la tabla, así que se dejó fuera para no introducir ese acoplamiento implícito sin que quede claro en el código.
 - **`comparar_esquema_sql()` es solo de diagnóstico**: no bloquea el arranque ni `insertar`/`actualizar` si el modelo quedó desactualizado respecto a la tabla real (ver sección 8); hay que correrlo a propósito (manualmente o en CI).
-- **Esquemas en NoSQL son solo de aplicación**: `AdaptadorConEsquema` valida igual en Mongo/Firebase/Redis, pero no hay un "esquema real" de la base contra el cual compararlo (son schemaless por diseño) — `comparar_esquema_sql()`/Alembic son específicos de SQL.
+- **Esquemas en NoSQL son solo de aplicación**: `AdaptadorConEsquema` valida igual en Mongo/Firebase/Redis/DynamoDB/Elasticsearch/Cassandra, pero no hay un "esquema real" de la base contra el cual compararlo (son schemaless por diseño, o en el caso de Cassandra, el esquema real es harto más libre que un modelo de Pydantic) — `comparar_esquema_sql()`/Alembic son específicos de SQL.
 - **Rate limiting por IP/cliente en `/metricas`**: ese endpoint no tiene ninguna protección (ni API key ni rate limit) — ver la nota de la sección 11 sobre protegerlo a nivel de red si hace falta.
 - **Trazas sin exportador configurado no se pierden "bonito"**: si `OTEL_EXPORTER_OTLP_ENDPOINT` no está definido, los spans se crean y se descartan en silencio; no hay un aviso en el log de que "la observabilidad está a medias" — es un comportamiento estándar de OpenTelemetry, documentado en la sección 11, pero vale la pena confirmarlo en el arranque si dependes de las trazas.
-- **Más motores NoSQL**: DynamoDB y Elasticsearch no están implementados.
-  El patrón para agregarlos es el mismo que con Redis: un adaptador nuevo
-  en `adapters/`, una rama en `factory.py` y declarar
-  `OPERADORES_SOPORTADOS`.
+- **DynamoDB/Elasticsearch/Cassandra no crean tablas/índices/keyspaces**: a propósito (eso es infraestructura) — ver `config/databases.example.yaml` y los fixtures de `tests/integracion/conftest.py` para lo que cada uno necesita creado de antemano.
+- **Upsert nativo en DynamoDB**: `upsert()` ahí usa la implementación genérica ("buscar, luego decidir"); DynamoDB sí tiene un `update_item` con semántica de upsert condicional que podría dar una versión atómica, queda como mejora futura.
 - **Rotación automática de credenciales**: el proyecto ya es compatible
   con gestores de secretos (ver sección 13), pero no incluye lógica
   propia de rotación; eso lo maneja la plataforma de despliegue.
 
-## 16. Estructura de archivos
+## 17. Estructura de archivos
 
 ```
 universal-db-connector/
@@ -967,6 +1035,9 @@ universal-db-connector/
 │   └── versions/
 ├── scripts/
 │   └── generar_esquema.py       # comando de introspección: tabla SQL -> modelo Pydantic (Fase 6)
+├── docs/
+│   ├── nuevo_adaptador.md       # guía paso a paso para escribir un adaptador nuevo (Fase 8)
+│   └── plantilla_adaptador.py   # plantilla para copiar (Fase 8)
 ├── grafana/
 │   ├── dashboard-ejemplo.json    # dashboard de ejemplo: consultas/seg, latencia p95, errores (Fase 7)
 │   └── prometheus-scrape-ejemplo.yml
@@ -1003,12 +1074,17 @@ universal-db-connector/
 │   ├── test_esquema_sql.py       # comparar_esquema_sql/metadata_desde_esquemas/generar_modelo_desde_tabla contra SQLite (Fase 6)
 │   ├── test_observabilidad.py    # AdaptadorConObservabilidad: métricas y trazas (Fase 7)
 │   ├── test_logging_request_id.py  # request_id en los logs, sin dependencias externas (Fase 7)
+│   ├── contrato_adaptador.py     # suite de contrato: lo que CUALQUIER adaptador debe pasar (Fase 8)
+│   ├── test_adaptador_memoria.py # ContratoAdaptador contra AdaptadorMemoria + atomicidad real (Fase 8)
 │   └── integracion/              # requieren Docker (testcontainers)
 │       ├── conftest.py
 │       ├── test_sql_adapter_integracion.py
 │       ├── test_mongo_adapter_integracion.py
 │       ├── test_redis_adapter_integracion.py
-│       └── test_consulta_comparada.py
+│       ├── test_consulta_comparada.py
+│       ├── test_dynamodb_adapter_integracion.py      # Fase 8
+│       ├── test_elasticsearch_adapter_integracion.py  # Fase 8
+│       └── test_cassandra_adapter_integracion.py      # Fase 8
 └── src/universal_db/
     ├── __init__.py
     ├── base_adapter.py             # + insertar_muchos/actualizar_muchos/upsert/transaccion genéricos (Fase 5)
@@ -1032,5 +1108,9 @@ universal-db-connector/
         ├── sql_adapter.py          # + validación de identificadores (Fase 4) + lotes/transaccion/upsert reales (Fase 5)
         ├── mongo_adapter.py        # + upsert nativo, lotes con sesión de transacción (Fase 5)
         ├── firebase_adapter.py     # + lotes atómicos con batch() (Fase 5)
-        └── redis_adapter.py        # + insertar_muchos atómico con pipeline (Fase 5)
+        ├── redis_adapter.py        # + insertar_muchos atómico con pipeline (Fase 5)
+        ├── memoria_adapter.py      # en memoria, soporta el contrato completo (Fase 8)
+        ├── dynamodb_adapter.py     # transact_write_items para lotes atómicos (Fase 8)
+        ├── elasticsearch_adapter.py  # contiene = búsqueda de texto completo real (Fase 8)
+        └── cassandra_adapter.py    # pensado para escritura masiva (Fase 8)
 ```

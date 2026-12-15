@@ -52,7 +52,16 @@ Orden final de envoltura (de adentro hacia afuera):
 import importlib
 from typing import Any
 
-from .adapters import AdaptadorFirebase, AdaptadorMongo, AdaptadorRedis, AdaptadorSQL
+from .adapters import (
+    AdaptadorCassandra,
+    AdaptadorDynamoDB,
+    AdaptadorElasticsearch,
+    AdaptadorFirebase,
+    AdaptadorMemoria,
+    AdaptadorMongo,
+    AdaptadorRedis,
+    AdaptadorSQL,
+)
 from .base_adapter import AdaptadorBase
 from .cache import PREFIJO_CACHE_POR_DEFECTO, TTL_POR_DEFECTO, AdaptadorConCache, CacheRedis
 from .esquema import AdaptadorConEsquema
@@ -180,7 +189,45 @@ class FabricaAdaptadores:
                 raise ErrorDeConfiguracion(f"La base '{nombre}' (tipo redis) necesita 'url'")
             return AdaptadorRedis(url_conexion=url, prefijo_global=configuracion.get("prefijo", ""))
 
+        if tipo == "memoria":
+            # Sin credenciales ni URL: vive en un dict de Python (Fase 8).
+            return AdaptadorMemoria()
+
+        if tipo == "dynamodb":
+            return AdaptadorDynamoDB(
+                region=configuracion.get("region"),
+                endpoint_url=configuracion.get("endpoint_url"),
+                prefijo_tabla=configuracion.get("prefijo_tabla", ""),
+            )
+
+        if tipo in ("elasticsearch", "opensearch"):
+            url = configuracion.get("url")
+            if not url:
+                raise ErrorDeConfiguracion(f"La base '{nombre}' (tipo {tipo}) necesita 'url'")
+            return AdaptadorElasticsearch(
+                url_conexion=url,
+                prefijo_indice=configuracion.get("prefijo", ""),
+                usuario=configuracion.get("usuario"),
+                clave=configuracion.get("clave"),
+            )
+
+        if tipo == "cassandra":
+            puntos_contacto = configuracion.get("puntos_contacto")
+            keyspace = configuracion.get("keyspace")
+            if not puntos_contacto or not keyspace:
+                raise ErrorDeConfiguracion(
+                    f"La base '{nombre}' (tipo cassandra) necesita 'puntos_contacto' y 'keyspace'"
+                )
+            return AdaptadorCassandra(
+                puntos_contacto=puntos_contacto,
+                keyspace=keyspace,
+                puerto=configuracion.get("puerto", 9042),
+                usuario=configuracion.get("usuario"),
+                clave=configuracion.get("clave"),
+            )
+
         raise TipoDeBaseNoSoportado(
             f"El tipo '{tipo}' no tiene adaptador. Tipos disponibles: "
-            f"{sorted(TIPOS_SQL)} + ['mongodb', 'firebase', 'redis']"
+            f"{sorted(TIPOS_SQL)} + ['mongodb', 'firebase', 'redis', 'memoria', 'dynamodb', "
+            f"'elasticsearch'/'opensearch', 'cassandra']"
         )

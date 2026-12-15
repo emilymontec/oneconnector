@@ -114,11 +114,11 @@
  
 **Objetivo:** ampliar los motores soportados sin cambiar la interfaz.
  
-- [ ] Adaptador para DynamoDB.
-- [ ] Adaptador para Elasticsearch / OpenSearch (búsqueda de texto completo).
-- [ ] Adaptador para Cassandra (si hay casos de datos masivos de escritura).
-- [ ] Adaptador para bases en memoria de prueba (ya existe el falso, convertirlo en oficial y documentado).
-- [ ] Guía paso a paso para escribir un adaptador nuevo, con una plantilla y una lista de pruebas que debe pasar.
+- [x] Adaptador para DynamoDB.
+- [x] Adaptador para Elasticsearch / OpenSearch (búsqueda de texto completo).
+- [x] Adaptador para Cassandra (si hay casos de datos masivos de escritura).
+- [x] Adaptador para bases en memoria de prueba (ya existe el falso, convertirlo en oficial y documentado).
+- [x] Guía paso a paso para escribir un adaptador nuevo, con una plantilla y una lista de pruebas que debe pasar.
 **Criterio de éxito:** agregar un motor nuevo requiere escribir un solo archivo y pasar la suite de pruebas de contrato.
  
 ---

@@ -44,3 +44,33 @@ bases_datos:
   # cache_local:
   #   tipo: sqlite
   #   url: sqlite:///./cache_local.db
+
+  # Fase 8: sin credenciales ni URL — vive en un dict de Python, útil para
+  # prototipar la forma de tus datos antes de conectar una base real.
+  pruebas_locales:
+    tipo: memoria
+
+  inventario:
+    tipo: dynamodb
+    region: us-east-1
+    # endpoint_url solo hace falta para DynamoDB Local / pruebas; en AWS real
+    # se omite y usa el endpoint regional normal. Las credenciales de AWS se
+    # resuelven como boto3 ya sabe hacerlo (variables de entorno AWS_*, perfil
+    # de ~/.aws/credentials, rol de IAM...), NO desde este YAML.
+    endpoint_url: ${DYNAMODB_ENDPOINT_URL}
+    prefijo_tabla: "midominio_"
+
+  busqueda:
+    tipo: elasticsearch   # o "opensearch": misma API de consultas
+    url: ${ELASTICSEARCH_URL}
+    usuario: ${ELASTICSEARCH_USUARIO}
+    clave: ${ELASTICSEARCH_CLAVE}
+    prefijo: "midominio_"
+
+  eventos_masivos:
+    tipo: cassandra
+    puntos_contacto: [cassandra1.midominio.com, cassandra2.midominio.com]
+    keyspace: midominio
+    puerto: 9042   # opcional, por defecto 9042
+    usuario: ${CASSANDRA_USUARIO}
+    clave: ${CASSANDRA_CLAVE}

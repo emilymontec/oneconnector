@@ -4,6 +4,11 @@ PyMySQL==1.1.1
 pymongo==4.10.1
 firebase-admin==6.6.0
 redis==5.2.1
+
+# Nuevos adaptadores (Fase 8)
+boto3==1.35.74               # DynamoDB
+elasticsearch==8.16.0        # también sirve para OpenSearch (API compatible)
+cassandra-driver==3.29.2
 PyYAML==6.0.2
 python-dotenv==1.0.1
 tenacity==9.0.0
