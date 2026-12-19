@@ -41,15 +41,12 @@ from typing import Any
 
 import boto3
 from boto3.dynamodb.conditions import Attr
-from boto3.dynamodb.types import TypeSerializer
 
 from ..base_adapter import AdaptadorBase
 from ..consulta import Consulta, FiltroCompatible, Operador, clave_ordenamiento
 from ..exceptions import ErrorDeConexion, ErrorDeConsulta
 
 _MAX_OPERACIONES_TRANSACCION = 100  # límite que impone DynamoDB a transact_write_items
-
-_serializador = TypeSerializer()
 
 
 def _decimalizar(valor: Any) -> Any:
@@ -245,7 +242,7 @@ class AdaptadorDynamoDB(AdaptadorBase):
                 {
                     "Put": {
                         "TableName": nombre_tabla,
-                        "Item": {k: _serializador.serialize(v) for k, v in _decimalizar(registro).items()},
+                        "Item": _decimalizar(registro),
                         "ConditionExpression": "attribute_not_exists(id)",
                     }
                 }
@@ -267,13 +264,13 @@ class AdaptadorDynamoDB(AdaptadorBase):
         for filtro, datos in actualizaciones:
             coincidencias = self.buscar(tabla_o_coleccion, self._con_todos(self._normalizar(filtro)))
             expresion, nombres, valores = _expresion_actualizacion(datos)
-            valores_serializados = {k: _serializador.serialize(v) for k, v in _decimalizar(valores).items()}
+            valores_serializados = _decimalizar(valores)
             for doc in coincidencias:
                 items_transaccion.append(
                     {
                         "Update": {
                             "TableName": nombre_tabla,
-                            "Key": {"id": _serializador.serialize(doc["id"])},
+                            "Key": {"id": doc["id"]},
                             "UpdateExpression": expresion,
                             "ExpressionAttributeNames": nombres,
                             "ExpressionAttributeValues": valores_serializados,
