@@ -11,6 +11,9 @@ Cassandra, fuera de su alcance (créalas tú con el esquema que
 corresponda a tus patrones de acceso, como recomienda Cassandra).
 
 Lo que CQL no permite, y cómo se compensa:
+  - `distinto` NO está soportado: CQL no admite la relación `!=` en
+    una cláusula `WHERE`; el contrato lo omite en vez de enviar una
+    consulta que el servidor rechaza.
   - `contiene` NO está soportado: CQL no tiene búsqueda de subcadena
     genérica (`CONTAINS` en CQL es solo para columnas de tipo colección
     — listas/sets/maps —, no para texto libre). Si necesitas búsqueda
@@ -81,7 +84,6 @@ _MAX_OPERACIONES_BATCH = 50
 
 _OPERADOR_CQL = {
     Operador.IGUAL: "=",
-    Operador.DISTINTO: "!=",
     Operador.MAYOR_QUE: ">",
     Operador.MENOR_QUE: "<",
 }
@@ -89,7 +91,7 @@ _OPERADOR_CQL = {
 
 class AdaptadorCassandra(AdaptadorBase):
     OPERADORES_SOPORTADOS = frozenset(
-        {Operador.IGUAL, Operador.DISTINTO, Operador.MAYOR_QUE, Operador.MENOR_QUE, Operador.EN_LISTA}
+        {Operador.IGUAL, Operador.MAYOR_QUE, Operador.MENOR_QUE, Operador.EN_LISTA}
     )
     # CONTIENE no está en la lista a propósito: ver el docstring del módulo.
     SOPORTA_CURSOR = True  # del lado del cliente

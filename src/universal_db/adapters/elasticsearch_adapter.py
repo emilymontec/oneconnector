@@ -17,11 +17,12 @@ esa convención:
     usan el campo tal cual (no tienen sub-campo `.keyword`).
   - `contiene` usa el campo de texto tal cual (`match`, con análisis:
     es la búsqueda de texto completo en sí).
-  - `ordenar_por`/el campo de cursor se usan TAL COMO SE LOS PASES: si
-    el campo es de texto y no tiene `.keyword` (por ejemplo, porque el
-    índice tiene un mapeo explícito sin el sub-campo), Elasticsearch
-    rechaza el `sort` con un error claro; en ese caso, ordena/pagina
-    por el campo `.keyword` explícitamente (`.ordenar("nombre.keyword", "asc")`).
+  - `ordenar_por`/el campo de cursor se usan tal como se pasan, salvo
+    `id`, que se ordena por `id.keyword`: si otro campo es de texto y no
+    tiene `.keyword` (por ejemplo, por un mapeo explícito sin el
+    sub-campo), Elasticsearch rechaza el `sort`; en ese caso, ordena o
+    pagina por el campo `.keyword` explícitamente
+    (`.ordenar("nombre.keyword", "asc")`).
 
 Paginación por cursor: usa `search_after` de Elasticsearch, que es
 exactamente el mecanismo de paginación por keyset nativo de
@@ -34,6 +35,8 @@ hasta el siguiente refresh del índice, típicamente ~1s); `wait_for`
 espera a que ese refresh ocurra antes de devolver el control, para que
 quien llama pueda hacer `insertar()` seguido de `buscar()` y ver el
 resultado, a costa de algo de rendimiento de escritura.
+El campo `id` se guarda también en `_source` para que las consultas,
+actualizaciones y el orden del cursor puedan usar `id.keyword`.
 
 `insertar_muchos()` usa la API bulk de Elasticsearch, que es MÁS
 EFICIENTE (un solo viaje de red) pero NO es atómica: cada documento del
@@ -126,7 +129,10 @@ class AdaptadorElasticsearch(AdaptadorBase):
 
         if consulta.ordenar_por:
             direccion = "desc" if consulta.ordenar_por.direccion == "desc" else "asc"
-            cuerpo["sort"] = [{consulta.ordenar_por.campo: {"order": direccion}}]
+            campo = consulta.ordenar_por.campo
+            if campo == "id":
+                campo = "id.keyword"
+            cuerpo["sort"] = [{campo: {"order": direccion}}]
 
         if consulta.cursor is not None:
             cuerpo["search_after"] = [consulta.cursor]
@@ -151,6 +157,7 @@ class AdaptadorElasticsearch(AdaptadorBase):
     def insertar(self, tabla_o_coleccion: str, datos: dict[str, Any]) -> Any:
         registro = dict(datos)
         id_documento = registro.pop("id", None) or str(uuid.uuid4())
+        registro["id"] = id_documento
         self.cliente.index(
             index=self._indice(tabla_o_coleccion), id=id_documento, document=registro, refresh="wait_for"
         )
@@ -188,6 +195,7 @@ class AdaptadorElasticsearch(AdaptadorBase):
         for datos in lista_de_datos:
             registro = dict(datos)
             id_documento = registro.pop("id", None) or str(uuid.uuid4())
+            registro["id"] = id_documento
             ids.append(id_documento)
             acciones.append({"_index": indice, "_id": id_documento, "_source": registro})
         bulk(self.cliente, acciones, refresh="wait_for")

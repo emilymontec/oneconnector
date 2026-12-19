@@ -15,13 +15,22 @@ from .conftest import requiere_docker
 pytestmark = [pytest.mark.integracion, requiere_docker]
 
 
+def _eliminar_indices_de_prueba(cliente, prefijo: str) -> None:
+    indices = cliente.cat.indices(index=f"{prefijo}*", format="json")
+    nombres = [indice["index"] for indice in indices]
+    if nombres:
+        cliente.indices.delete(index=nombres, ignore_unavailable=True)
+
+
 class TestAdaptadorElasticsearch(ContratoAdaptador):
     @pytest.fixture
     def adaptador(self, elasticsearch_url):
         adaptador = AdaptadorElasticsearch(url_conexion=elasticsearch_url, prefijo_indice="pruebas_")
         yield adaptador
-        adaptador.cliente.indices.delete(index="pruebas_*", ignore_unavailable=True)
-        adaptador.cerrar()
+        try:
+            _eliminar_indices_de_prueba(adaptador.cliente, "pruebas_")
+        finally:
+            adaptador.cerrar()
 
 
 def test_contiene_es_busqueda_de_texto_completo_real(elasticsearch_url):
@@ -35,5 +44,7 @@ def test_contiene_es_busqueda_de_texto_completo_real(elasticsearch_url):
         assert len(encontrados) == 1
         assert "migrar" in encontrados[0]["titulo"].lower()
     finally:
-        adaptador.cliente.indices.delete(index="pruebas_texto_*", ignore_unavailable=True)
-        adaptador.cerrar()
+        try:
+            _eliminar_indices_de_prueba(adaptador.cliente, "pruebas_texto_")
+        finally:
+            adaptador.cerrar()

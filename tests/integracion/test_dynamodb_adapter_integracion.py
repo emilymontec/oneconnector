@@ -16,6 +16,13 @@ pytestmark = [pytest.mark.integracion, requiere_docker]
 _NOMBRE_TABLA = "contrato_pruebas"
 
 
+@pytest.fixture(autouse=True)
+def credenciales_emulador_dynamodb(monkeypatch):
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "local")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "local")
+    monkeypatch.delenv("AWS_SESSION_TOKEN", raising=False)
+
+
 @pytest.fixture(scope="module")
 def tabla_creada(dynamodb_local_url):
     """DynamoDB Local no crea tablas solo: hay que declarar el esquema de antemano."""
