@@ -183,7 +183,9 @@ class AdaptadorConCache(AdaptadorBase):
         self._cache.invalidar_tabla(tabla_o_coleccion)
         return resultado
 
-    def upsert(self, tabla_o_coleccion: str, filtro: FiltroCompatible, datos: dict[str, Any]) -> ResultadoUpsert:
+    def upsert(
+        self, tabla_o_coleccion: str, filtro: FiltroCompatible, datos: dict[str, Any]
+    ) -> ResultadoUpsert:
         resultado = self._adaptador.upsert(tabla_o_coleccion, filtro, datos)
         self._cache.invalidar_tabla(tabla_o_coleccion)
         return resultado

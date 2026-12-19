@@ -89,7 +89,9 @@ class AdaptadorMemoria(AdaptadorBase):
                 if valor is None or condicion.valor not in valor:
                     return False
             else:
-                raise AssertionError(f"Operador sin traducción en memoria: {condicion.operador}")  # pragma: no cover
+                raise AssertionError(
+                    f"Operador sin traducción en memoria: {condicion.operador}"
+                )  # pragma: no cover
         return True
 
     def buscar(self, tabla_o_coleccion: str, filtro: FiltroCompatible = None) -> list[dict[str, Any]]:
@@ -116,9 +118,13 @@ class AdaptadorMemoria(AdaptadorBase):
 
             if consulta.proyeccion:
                 campos = set(consulta.proyeccion) | {"id"}
-                registros = [{campo: valor for campo, valor in r.items() if campo in campos} for r in registros]
+                registros = [
+                    {campo: valor for campo, valor in r.items() if campo in campos} for r in registros
+                ]
 
-            return copy.deepcopy(registros)  # copia defensiva: nadie debe poder mutar el estado interno desde afuera
+            return copy.deepcopy(
+                registros
+            )  # copia defensiva: nadie debe poder mutar el estado interno desde afuera
 
     def insertar(self, tabla_o_coleccion: str, datos: dict[str, Any]) -> Any:
         with self._lock:
@@ -180,7 +186,9 @@ class AdaptadorMemoria(AdaptadorBase):
                 tabla[:] = respaldo
                 raise
 
-    def upsert(self, tabla_o_coleccion: str, filtro: FiltroCompatible, datos: dict[str, Any]) -> ResultadoUpsert:
+    def upsert(
+        self, tabla_o_coleccion: str, filtro: FiltroCompatible, datos: dict[str, Any]
+    ) -> ResultadoUpsert:
         """Atómico de verdad: todo el 'comprobar y decidir' ocurre sin soltar el lock."""
         with self._lock:
             consulta = normalizar_consulta(filtro)

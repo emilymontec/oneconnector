@@ -75,9 +75,7 @@ class AdaptadorElasticsearch(AdaptadorBase):
         clave: str | None = None,
     ):
         try:
-            self.cliente = Elasticsearch(
-                url_conexion, basic_auth=(usuario, clave) if usuario else None
-            )
+            self.cliente = Elasticsearch(url_conexion, basic_auth=(usuario, clave) if usuario else None)
             if not self.cliente.ping():
                 raise ErrorDeConexion("Elasticsearch no respondió al ping inicial")
         except ErrorDeConexion:
@@ -112,7 +110,9 @@ class AdaptadorElasticsearch(AdaptadorBase):
             # Búsqueda de texto completo real: analiza tanto el campo indexado
             # como el término buscado (a diferencia de `igual`, que es exacto).
             return {"match": {campo: valor}}
-        raise AssertionError(f"Operador sin traducción Elasticsearch: {condicion.operador}")  # pragma: no cover
+        raise AssertionError(
+            f"Operador sin traducción Elasticsearch: {condicion.operador}"
+        )  # pragma: no cover
 
     def _query(self, consulta: Consulta) -> dict[str, Any]:
         condiciones = [self._condicion_es(c) for c in consulta.condiciones]

@@ -84,13 +84,19 @@ class AdaptadorConIdempotencia(AdaptadorBase):
     def buscar(self, tabla_o_coleccion: str, filtro: FiltroCompatible = None) -> list[dict[str, Any]]:
         return self._adaptador.buscar(tabla_o_coleccion, filtro)
 
-    def iterar(self, tabla_o_coleccion: str, filtro: FiltroCompatible = None, tamano_lote: int = 1000, campo_cursor: str = "id"):
+    def iterar(
+        self,
+        tabla_o_coleccion: str,
+        filtro: FiltroCompatible = None,
+        tamano_lote: int = 1000,
+        campo_cursor: str = "id",
+    ):
         yield from self._adaptador.iterar(tabla_o_coleccion, filtro, tamano_lote, campo_cursor)
 
-    def insertar(self, tabla_o_coleccion: str, datos: dict[str, Any], clave_idempotencia: str | None = None) -> Any:
-        return self._con_clave(
-            clave_idempotencia, lambda: self._adaptador.insertar(tabla_o_coleccion, datos)
-        )
+    def insertar(
+        self, tabla_o_coleccion: str, datos: dict[str, Any], clave_idempotencia: str | None = None
+    ) -> Any:
+        return self._con_clave(clave_idempotencia, lambda: self._adaptador.insertar(tabla_o_coleccion, datos))
 
     def actualizar(
         self,

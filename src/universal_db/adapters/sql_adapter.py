@@ -253,7 +253,9 @@ class AdaptadorSQL(AdaptadorBase):
         with self.motor.begin() as conexion:
             return self._eliminar_en(conexion, tabla_o_coleccion, filtro)
 
-    def upsert(self, tabla_o_coleccion: str, filtro: FiltroCompatible, datos: dict[str, Any]) -> ResultadoUpsert:
+    def upsert(
+        self, tabla_o_coleccion: str, filtro: FiltroCompatible, datos: dict[str, Any]
+    ) -> ResultadoUpsert:
         with self.motor.begin() as conexion:
             return self._upsert_en(conexion, tabla_o_coleccion, filtro, datos)
 
@@ -315,5 +317,7 @@ class _TransaccionSQL:
     def eliminar(self, tabla_o_coleccion: str, filtro: FiltroCompatible) -> int:
         return self._adaptador._eliminar_en(self._conexion, tabla_o_coleccion, filtro)
 
-    def upsert(self, tabla_o_coleccion: str, filtro: FiltroCompatible, datos: dict[str, Any]) -> ResultadoUpsert:
+    def upsert(
+        self, tabla_o_coleccion: str, filtro: FiltroCompatible, datos: dict[str, Any]
+    ) -> ResultadoUpsert:
         return self._adaptador._upsert_en(self._conexion, tabla_o_coleccion, filtro, datos)

@@ -189,7 +189,9 @@ class AdaptadorConEsquema(AdaptadorBase):
                 _validar_campos_parciales(modelo, tabla_o_coleccion, datos, indice=indice)
         return self._adaptador.actualizar_muchos(tabla_o_coleccion, actualizaciones)
 
-    def upsert(self, tabla_o_coleccion: str, filtro: FiltroCompatible, datos: dict[str, Any]) -> ResultadoUpsert:
+    def upsert(
+        self, tabla_o_coleccion: str, filtro: FiltroCompatible, datos: dict[str, Any]
+    ) -> ResultadoUpsert:
         modelo = self._modelo_de(tabla_o_coleccion)
         if modelo is not None:
             # Nivel "parcial": ver el docstring del módulo para por qué
@@ -224,7 +226,9 @@ class ReporteEsquema:
 
     @property
     def coincide(self) -> bool:
-        return not (self.columnas_faltantes_en_la_base or self.columnas_de_mas_en_la_base or self.tipos_distintos)
+        return not (
+            self.columnas_faltantes_en_la_base or self.columnas_de_mas_en_la_base or self.tipos_distintos
+        )
 
     def __str__(self) -> str:
         if self.coincide:
@@ -317,7 +321,9 @@ def comparar_esquema_sql(adaptador_sql, tabla_o_coleccion: str, modelo: type[Bas
     misma que usa `buscar`/`insertar`/etc.), así que refleja la base TAL
     COMO ESTÁ ahora mismo, no una copia vieja.
     """
-    tabla = _adaptador_real(adaptador_sql)._tabla(tabla_o_coleccion)  # reutiliza reflexión + validación de nombre
+    tabla = _adaptador_real(adaptador_sql)._tabla(
+        tabla_o_coleccion
+    )  # reutiliza reflexión + validación de nombre
     columnas_reales = {columna.name: columna for columna in tabla.columns}
 
     reporte = ReporteEsquema()
@@ -381,8 +387,6 @@ def generar_modelo_desde_tabla(adaptador_sql, tabla_o_coleccion: str, nombre_cla
     quien lo use lo revise antes de incorporarlo (ver
     `scripts/generar_esquema.py`).
     """
-    import sqlalchemy as sa
-
     _PYTHON_POR_CATEGORIA = {
         "entero": "int",
         "decimal": "float",

@@ -34,6 +34,7 @@ quien lo use sigue trabajando con `float` normales.
 
 from __future__ import annotations
 
+import contextlib
 import decimal
 import uuid
 from typing import Any
@@ -140,7 +141,9 @@ class AdaptadorDynamoDB(AdaptadorBase):
             elif condicion.operador is Operador.CONTIENE:
                 parte = atributo.contains(condicion.valor)
             else:
-                raise AssertionError(f"Operador sin traducción DynamoDB: {condicion.operador}")  # pragma: no cover
+                raise AssertionError(
+                    f"Operador sin traducción DynamoDB: {condicion.operador}"
+                )  # pragma: no cover
             expresion = parte if expresion is None else expresion & parte
         return expresion
 
@@ -294,7 +297,5 @@ class AdaptadorDynamoDB(AdaptadorBase):
             return False
 
     def cerrar(self) -> None:
-        try:
+        with contextlib.suppress(AttributeError):
             self._cliente.close()
-        except AttributeError:
-            pass  # versiones de boto3 anteriores a la que añadió close() en el cliente

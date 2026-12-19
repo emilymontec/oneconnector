@@ -99,7 +99,9 @@ class AdaptadorConRedaccion(AdaptadorBase):
     ) -> int:
         return self._adaptador.actualizar_muchos(tabla_o_coleccion, actualizaciones)
 
-    def upsert(self, tabla_o_coleccion: str, filtro: FiltroCompatible, datos: dict[str, Any]) -> ResultadoUpsert:
+    def upsert(
+        self, tabla_o_coleccion: str, filtro: FiltroCompatible, datos: dict[str, Any]
+    ) -> ResultadoUpsert:
         return self._adaptador.upsert(tabla_o_coleccion, filtro, datos)
 
     def transaccion(self):

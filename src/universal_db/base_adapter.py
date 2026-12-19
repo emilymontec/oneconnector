@@ -237,7 +237,9 @@ class AdaptadorBase(ABC):
             total += self.actualizar(tabla_o_coleccion, filtro, datos)
         return total
 
-    def upsert(self, tabla_o_coleccion: str, filtro: FiltroCompatible, datos: dict[str, Any]) -> ResultadoUpsert:
+    def upsert(
+        self, tabla_o_coleccion: str, filtro: FiltroCompatible, datos: dict[str, Any]
+    ) -> ResultadoUpsert:
         """Actualiza el/los registro(s) que cumplen `filtro`, o inserta uno nuevo si no hay ninguno.
 
         `filtro` debe ser condiciones de IGUALDAD únicamente (un dict

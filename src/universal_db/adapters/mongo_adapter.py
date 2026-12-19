@@ -202,7 +202,9 @@ class AdaptadorMongo(AdaptadorBase):
         resultado = coleccion.delete_many(self._filtro_mongo(consulta))
         return resultado.deleted_count
 
-    def upsert(self, tabla_o_coleccion: str, filtro: FiltroCompatible, datos: dict[str, Any]) -> ResultadoUpsert:
+    def upsert(
+        self, tabla_o_coleccion: str, filtro: FiltroCompatible, datos: dict[str, Any]
+    ) -> ResultadoUpsert:
         """Atómico por documento: usa `update_one(..., upsert=True)` nativo de Mongo."""
         consulta = normalizar_consulta(filtro)
         for condicion in consulta.condiciones:

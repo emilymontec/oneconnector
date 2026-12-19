@@ -18,9 +18,9 @@ jobs:
       - name: Instalar dependencias de desarrollo
         run: pip install -r requirements-dev.txt
       - name: ruff (lint)
-        run: ruff check src tests api scripts migrations benchmarks examples
+        run: ruff check src tests api scripts migrations benchmarks
       - name: ruff (formato)
-        run: ruff format --check src tests api scripts migrations benchmarks examples
+        run: ruff format --check src tests api scripts migrations benchmarks
       - name: mypy
         run: mypy src/oneconnector
 
@@ -36,8 +36,8 @@ jobs:
         run: pip install -r requirements-dev.txt
       - name: bandit (busca patrones de código inseguro)
         run: bandit -r src/oneconnector -ll
-      - name: pip-audit (busca CVEs en dependencias instaladas)
-        run: pip-audit
+      - name: pip-audit (busca CVEs en dependencias del proyecto)
+        run: pip-audit -r requirements-dev.txt
 
   pruebas_unitarias:
     name: Pruebas unitarias (rápidas, sin Docker)

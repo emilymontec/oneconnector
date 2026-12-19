@@ -63,8 +63,7 @@ class Cliente:
         permiso = self.permisos.get(base)
         if permiso is None or not permiso.permite(tabla, operacion):
             raise ErrorDePermiso(
-                f"El cliente '{self.id}' no tiene permiso para '{operacion}' "
-                f"en '{base}.{tabla}'."
+                f"El cliente '{self.id}' no tiene permiso para '{operacion}' " f"en '{base}.{tabla}'."
             )
 
 

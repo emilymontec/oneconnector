@@ -130,7 +130,11 @@ class AdaptadorConObservabilidad(AdaptadorBase):
         inicio = time.monotonic()
         with _tracer.start_as_current_span(
             f"udb.{operacion}",
-            attributes={"db.system": "universal_db", "db.base": self.nombre_base, "db.tabla": tabla_o_coleccion},
+            attributes={
+                "db.system": "universal_db",
+                "db.base": self.nombre_base,
+                "db.tabla": tabla_o_coleccion,
+            },
         ) as span:
             try:
                 yield
@@ -184,7 +188,9 @@ class AdaptadorConObservabilidad(AdaptadorBase):
         with self._medir("actualizar_muchos", tabla_o_coleccion):
             return self._adaptador.actualizar_muchos(tabla_o_coleccion, actualizaciones)
 
-    def upsert(self, tabla_o_coleccion: str, filtro: FiltroCompatible, datos: dict[str, Any]) -> ResultadoUpsert:
+    def upsert(
+        self, tabla_o_coleccion: str, filtro: FiltroCompatible, datos: dict[str, Any]
+    ) -> ResultadoUpsert:
         with self._medir("upsert", tabla_o_coleccion):
             return self._adaptador.upsert(tabla_o_coleccion, filtro, datos)
 
@@ -193,9 +199,8 @@ class AdaptadorConObservabilidad(AdaptadorBase):
         # Se mide como una sola operación de principio a fin: el "qué tabla"
         # no aplica aquí (una transacción puede tocar varias), así que se
         # usa "(transaccion)" como valor fijo de la etiqueta tabla.
-        with self._medir("transaccion", "(transaccion)"):
-            with self._adaptador.transaccion() as tx:
-                yield tx
+        with self._medir("transaccion", "(transaccion)"), self._adaptador.transaccion() as tx:
+            yield tx
 
     def probar_conexion(self) -> bool:
         return self._adaptador.probar_conexion()

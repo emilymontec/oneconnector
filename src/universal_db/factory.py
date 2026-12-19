@@ -93,7 +93,9 @@ class FabricaAdaptadores:
 
         esquemas_cfg = configuracion.get("esquemas")
         if esquemas_cfg:
-            adaptador = AdaptadorConEsquema(adaptador, FabricaAdaptadores.resolver_esquemas(nombre, esquemas_cfg))
+            adaptador = AdaptadorConEsquema(
+                adaptador, FabricaAdaptadores.resolver_esquemas(nombre, esquemas_cfg)
+            )
 
         idempotencia_cfg = configuracion.get("idempotencia")
         if idempotencia_cfg:

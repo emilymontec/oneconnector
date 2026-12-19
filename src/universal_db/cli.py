@@ -171,15 +171,11 @@ def _agregar_argumentos_comunes(subparser: argparse.ArgumentParser) -> None:
 
 
 def construir_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="udb", description="CLI del Conector Universal de Bases de Datos."
-    )
+    parser = argparse.ArgumentParser(prog="udb", description="CLI del Conector Universal de Bases de Datos.")
     parser.add_argument("--version", action="version", version=f"udb {__version__}")
     subparsers = parser.add_subparsers(dest="comando", required=True)
 
-    sp_listar = subparsers.add_parser(
-        "listar", help="Lista las bases configuradas y si cada una responde."
-    )
+    sp_listar = subparsers.add_parser("listar", help="Lista las bases configuradas y si cada una responde.")
     _agregar_argumentos_comunes(sp_listar)
     sp_listar.set_defaults(func=comando_listar)
 
