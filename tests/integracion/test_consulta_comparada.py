@@ -12,9 +12,9 @@ campo por campo (ignorando el id, que cada motor genera distinto).
 import pytest
 import sqlalchemy
 
-from universal_db.adapters.mongo_adapter import AdaptadorMongo
-from universal_db.adapters.sql_adapter import AdaptadorSQL
-from universal_db.consulta import Consulta
+from oneconnector.adapters.mongo_adapter import AdaptadorMongo
+from oneconnector.adapters.sql_adapter import AdaptadorSQL
+from oneconnector.consulta import Consulta
 
 from .conftest import requiere_docker
 

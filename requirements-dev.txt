@@ -8,6 +8,9 @@ psycopg2-binary==2.9.10  # ya está en requirements.txt, se repite por claridad
 # Cobertura
 pytest-cov==6.0.0
 
+# Para probar api/main.py con FastAPI TestClient (Fase 11)
+httpx==0.28.1
+
 # Calidad de código
 ruff==0.8.4
 mypy==1.13.0
@@ -17,3 +20,10 @@ pre-commit==4.0.1
 # Seguridad (Fase 4)
 bandit==1.8.0
 pip-audit==2.7.3
+
+# Empaquetado y documentación (Fase 9)
+build==1.2.2.post1
+twine==6.0.1
+mkdocs==1.6.1
+mkdocs-material==9.7.7
+pymdown-extensions==11.0.1  # mkdocs-material no fuerza esta versión por sí solo; se fija por CVEs en versiones previas

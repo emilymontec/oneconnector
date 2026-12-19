@@ -10,9 +10,9 @@ simulado que finja que hace rollback.
 import pytest
 import sqlalchemy
 
-from universal_db.adapters.sql_adapter import AdaptadorSQL
-from universal_db.consulta import Consulta
-from universal_db.exceptions import ErrorDeConsulta, ErrorDeTransaccionNoSoportada
+from oneconnector.adapters.sql_adapter import AdaptadorSQL
+from oneconnector.consulta import Consulta
+from oneconnector.exceptions import ErrorDeConsulta, ErrorDeTransaccionNoSoportada
 
 
 @pytest.fixture
@@ -155,10 +155,9 @@ def test_transaccion_confirma_junto_si_todo_sale_bien(adaptador):
 def test_transaccion_deshace_todo_si_algo_falla_a_mitad(adaptador):
     id_origen = adaptador.insertar("cuentas", {"titular": "Origen", "saldo": 1000})
 
-    with pytest.raises(sqlalchemy.exc.IntegrityError):
-        with adaptador.transaccion() as tx:
-            tx.actualizar("cuentas", {"id": id_origen}, {"saldo": 700})  # esta SÍ se aplicaría...
-            tx.insertar("cuentas", {"titular": None, "saldo": 300})  # ...pero esta rompe NOT NULL
+    with pytest.raises(sqlalchemy.exc.IntegrityError), adaptador.transaccion() as tx:
+        tx.actualizar("cuentas", {"id": id_origen}, {"saldo": 700})  # esta SÍ se aplicaría...
+        tx.insertar("cuentas", {"titular": None, "saldo": 300})  # ...pero esta rompe NOT NULL
 
     # ...si no fuera porque toda la transacción se deshizo: el saldo original sigue intacto.
     assert adaptador.buscar("cuentas", {"id": id_origen})[0]["saldo"] == 1000
@@ -166,8 +165,8 @@ def test_transaccion_deshace_todo_si_algo_falla_a_mitad(adaptador):
 
 def test_transaccion_no_soportada_por_defecto_en_otros_adaptadores():
     # AdaptadorBase (y cualquier adaptador que no la sobreescriba) la rechaza.
-    from universal_db.base_adapter import AdaptadorBase
-    from universal_db.consulta import Operador
+    from oneconnector.base_adapter import AdaptadorBase
+    from oneconnector.consulta import Operador
 
     class AdaptadorSinTransaccion(AdaptadorBase):
         OPERADORES_SOPORTADOS = frozenset(Operador)
@@ -190,6 +189,5 @@ def test_transaccion_no_soportada_por_defecto_en_otros_adaptadores():
         def cerrar(self):
             pass
 
-    with pytest.raises(ErrorDeTransaccionNoSoportada):
-        with AdaptadorSinTransaccion().transaccion():
-            pass
+    with pytest.raises(ErrorDeTransaccionNoSoportada), AdaptadorSinTransaccion().transaccion():
+        pass

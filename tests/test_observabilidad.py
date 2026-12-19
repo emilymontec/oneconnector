@@ -1,11 +1,15 @@
 """Pruebas de `AdaptadorConObservabilidad` (Fase 7): métricas y trazas por operación."""
 
 import pytest
-from opentelemetry import trace
 
-from universal_db.base_adapter import AdaptadorBase, ResultadoUpsert
-from universal_db.consulta import Operador
-from universal_db.observabilidad import ERRORES_TOTAL, LATENCIA_SEGUNDOS, OPERACIONES_TOTAL, AdaptadorConObservabilidad
+from oneconnector.base_adapter import AdaptadorBase, ResultadoUpsert
+from oneconnector.consulta import Operador
+from oneconnector.observabilidad import (
+    ERRORES_TOTAL,
+    LATENCIA_SEGUNDOS,
+    OPERACIONES_TOTAL,
+    AdaptadorConObservabilidad,
+)
 
 
 class AdaptadorMemoria(AdaptadorBase):
@@ -50,9 +54,9 @@ class AdaptadorMemoria(AdaptadorBase):
 def _contador(metrica, *etiquetas):
     """Lee el valor acumulado de un Counter/Histogram de prometheus_client por sus etiquetas."""
     for muestra in metrica.collect()[0].samples:
-        if muestra.labels == dict(zip(metrica._labelnames, etiquetas, strict=True)):
-            if muestra.name.endswith("_total") or muestra.name.endswith("_count"):
-                return muestra.value
+        coincide = muestra.labels == dict(zip(metrica._labelnames, etiquetas, strict=True))
+        if coincide and (muestra.name.endswith("_total") or muestra.name.endswith("_count")):
+            return muestra.value
     return 0
 
 
@@ -96,27 +100,30 @@ def test_buscar_crea_un_span_con_los_atributos_correctos(envuelto):
     from opentelemetry.sdk.trace import TracerProvider
     from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 
-    proveedor_previo = trace.get_tracer_provider()
+    # Se pide el tracer directo del TracerProvider de la prueba
+    # (`proveedor.get_tracer(...)`), NO vía `trace.get_tracer(...)` /
+    # `trace.set_tracer_provider(...)` (el registro GLOBAL de
+    # OpenTelemetry): ese registro solo se puede fijar una vez por
+    # proceso, así que si algo más en la sesión de pytest ya lo fijó
+    # antes (p. ej. `tests/test_api.py`, al importar `api/main.py`, que
+    # llama `configurar_observabilidad()`), fijarlo de nuevo aquí no
+    # tendría ningún efecto y la prueba terminaría sin capturar ningún
+    # span, sin importar el orden en que corran los archivos de prueba.
     proveedor = TracerProvider()
     proveedor.add_span_processor(SimpleSpanProcessor(ExportadorDePrueba()))
-    trace.set_tracer_provider(proveedor)
-    try:
-        # observabilidad.py captura el tracer en tiempo de import; para esta
-        # prueba puntual se vuelve a pedir uno nuevo con el provider de prueba.
-        import universal_db.observabilidad as obs
 
-        tracer_original = obs._tracer
-        obs._tracer = trace.get_tracer("universal_db")
-        try:
-            envuelto.buscar("pedidos")
-        finally:
-            obs._tracer = tracer_original
+    import oneconnector.observabilidad as obs
+
+    tracer_original = obs._tracer
+    obs._tracer = proveedor.get_tracer("oneconnector")
+    try:
+        envuelto.buscar("pedidos")
     finally:
-        trace.set_tracer_provider(proveedor_previo)
+        obs._tracer = tracer_original
 
     assert len(spans_capturados) == 1
     span = spans_capturados[0]
-    assert span.name == "udb.buscar"
+    assert span.name == "oneconnector.buscar"
     assert span.attributes["db.base"] == "pruebas_obs"
     assert span.attributes["db.tabla"] == "pedidos"
 

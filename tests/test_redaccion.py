@@ -1,8 +1,10 @@
 """Pruebas de la redacción de campos sensibles (Fase 4)."""
 
-from universal_db.base_adapter import AdaptadorBase
-from universal_db.consulta import Operador
-from universal_db.redaccion import MARCADOR_REDACTADO, AdaptadorConRedaccion, redactar_registro
+from contextlib import contextmanager
+
+from oneconnector.base_adapter import AdaptadorBase
+from oneconnector.consulta import Operador
+from oneconnector.redaccion import MARCADOR_REDACTADO, AdaptadorConRedaccion, redactar_registro
 
 
 def test_redactar_registro_oculta_solo_los_campos_indicados():
@@ -52,6 +54,23 @@ class AdaptadorMemoria(AdaptadorBase):
     def cerrar(self):
         pass
 
+    @contextmanager
+    def transaccion(self):
+        yield _TransaccionFalsa(self)
+
+
+class _TransaccionFalsa:
+    """Doble de lo que entrega `transaccion()`: misma API que el adaptador."""
+
+    def __init__(self, adaptador):
+        self._adaptador = adaptador
+
+    def buscar(self, t, filtro=None):
+        return self._adaptador.buscar(t, filtro)
+
+    def actualizar(self, t, f, datos):
+        return self._adaptador.actualizar(t, f, datos)
+
 
 def test_buscar_oculta_campos_sensibles():
     envuelto = AdaptadorConRedaccion(AdaptadorMemoria(), ["password"])
@@ -71,6 +90,17 @@ def test_insertar_no_se_redacta_lo_que_se_guarda():
     envuelto.insertar("usuarios", {"nombre": "Ana", "password": "1234"})
     # Lo guardado en la base NO se toca: la redacción es solo de salida.
     assert real.escrituras == [("insertar", {"nombre": "Ana", "password": "1234"})]
+
+
+def test_buscar_dentro_de_una_transaccion_tambien_oculta_campos_sensibles():
+    """Sin el envoltorio de la transacción, esto se saltaba la redacción
+    por completo: `tx.buscar()` devolvía los campos sensibles en claro,
+    a diferencia de `envuelto.buscar()` fuera de la transacción."""
+    envuelto = AdaptadorConRedaccion(AdaptadorMemoria(), ["password"])
+    with envuelto.transaccion() as tx:
+        resultado = tx.buscar("usuarios")
+        tx.actualizar("usuarios", {"id": 1}, {"nombre": "Ana2"})
+    assert resultado == [{"id": 1, "nombre": "Ana", "password": MARCADOR_REDACTADO}]
 
 
 def test_hereda_las_capacidades_del_adaptador_envuelto():

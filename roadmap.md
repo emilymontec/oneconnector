@@ -1,5 +1,10 @@
-# Roadmap: Conector Universal de Bases de Datos
- 
+# Roadmap: OneConnector
+
+> Este proyecto se llamaba "Conector Universal de Bases de Datos"
+> (paquete `universal-db-connector`, comando `udb`). Desde el cierre de
+> la Fase 9 se llama **OneConnector** (paquete `oneconnector`, comando
+> `oneconnector`/`oc`) — ver `CHANGELOG.md`.
+
 ## Estado actual
  
 - Adaptadores para PostgreSQL/MySQL/SQLite (SQLAlchemy), MongoDB, Firebase y Redis.
@@ -127,27 +132,48 @@
  
 **Objetivo:** que otra persona pueda usar el conector en minutos.
  
-- [ ] Publicar el paquete en PyPI (`pip install universal-db`).
-- [ ] Crear un CLI (`udb`) con comandos como `udb probar`, `udb listar`, `udb consultar`.
-- [ ] Generar documentación automática con MkDocs o Sphinx, publicada en GitHub Pages.
-- [ ] Agregar tipado completo con `py.typed` para que los editores den autocompletado.
-- [ ] Crear un proyecto de ejemplo completo (pedidos en Postgres, eventos en Mongo, carrito en Redis) como demo ejecutable con un solo comando.
-- [ ] Agregar un `CHANGELOG.md` y seguir versionado semántico.
+- [x] Publicar el paquete en PyPI (`pip install oneconnector`). El paquete está listo (nombre, versión, extras, metadatos en `pyproject.toml`) y `.github/workflows/publish.yml` lo publica automáticamente al crear un tag `vX.Y.Z`; falta únicamente el paso humano de registrar el proyecto en pypi.org y configurar el *trusted publisher* la primera vez.
+- [x] Crear un CLI (`oneconnector`) con comandos como `oneconnector probar`, `oneconnector listar`, `oneconnector consultar`. Con `oc` como alias corto adicional, y un cuarto comando, `generar-esquema` (Fase 6).
+- [x] Generar documentación automática con MkDocs, publicada en GitHub Pages (`mkdocs.yml`, `docs/`, `.github/workflows/docs.yml`).
+- [x] Agregar tipado completo con `py.typed` para que los editores den autocompletado.
+- [x] Crear un proyecto de ejemplo completo (pedidos en Postgres, eventos en Mongo, carrito en Redis) como demo ejecutable con un solo comando (`examples/demo/ejecutar_demo.sh`, también `make demo`).
+- [x] Agregar un `CHANGELOG.md` y seguir versionado semántico.
 **Criterio de éxito:** una persona nueva instala el paquete, corre el ejemplo y ve resultados en menos de diez minutos.
  
 ---
  
-## Fase 10: Portafolio y difusión
- 
-**Objetivo:** que el proyecto sea visible para reclutadores y para la comunidad.
- 
-- [ ] Agregar un diagrama de arquitectura en el README (Mermaid o imagen).
-- [ ] Grabar una demo corta de dos a tres minutos y enlazarla en el README.
-- [ ] Escribir un artículo técnico explicando el diseño (adaptador, fábrica, saga) y los problemas que resuelve.
-- [ ] Agregar badges de CI, cobertura y versión en el README.
-- [ ] Documentar decisiones de diseño en `docs/decisiones/` (formato ADR: contexto, decisión, consecuencias).
-- [ ] Incluir una sección "Limitaciones conocidas" honesta en el README.
-**Criterio de éxito:** el README permite entender el proyecto, su valor y sus límites en dos minutos de lectura.
+## Fase 10: Portafolio y difusión — DESCARTADA
+
+> Decisión explícita: este es un proyecto serio/formal, no un
+> portafolio para reclutadores. Se descartó la fase completa (video de
+> demo, artículo técnico narrativo, ADRs separados, badges). Lo único
+> que se conserva de lo que se había armado para esta fase es la
+> explicación de arquitectura en la sección 1 del README, en texto
+> plano (no en Mermaid), porque ya formaba parte del README desde
+> antes de la Fase 9.
+
+**Objetivo original:** que el proyecto sea visible para reclutadores y para la comunidad.
+
+- [ ] ~~Agregar un diagrama de arquitectura en el README.~~ No aplica.
+- [ ] ~~Grabar una demo corta de dos a tres minutos y enlazarla en el README.~~ No aplica.
+- [ ] ~~Escribir un artículo técnico explicando el diseño.~~ No aplica.
+- [ ] ~~Agregar badges de CI, cobertura y versión en el README.~~ No aplica.
+- [ ] ~~Documentar decisiones de diseño en `docs/decisiones/` (ADR).~~ No aplica.
+- [ ] ~~Incluir una sección "Limitaciones conocidas" en el README.~~ No aplica.
+**Criterio de éxito:** no aplica — fase fuera de alcance para este proyecto.
+
+---
+
+## Fase 11: Rectificación completa y guía de uso/despliegue
+
+**Objetivo:** revisión end-to-end de todo el código en busca de
+errores reales (no solo lint/tipos), y una guía paso a paso de uso y
+despliegue, separada del README.
+
+- [x] Auditoría de seguridad con `bandit`/`pip-audit` y corrección de hallazgos. Ver `CHANGELOG.md` (1.0.2): inyección CQL en Cassandra corregida, 8 dependencias con CVEs actualizadas, `mongomock` (sin uso) eliminado.
+- [x] Revisión manual, módulo por módulo, de la lógica de cada adaptador, la fábrica, el gestor, Saga, caché, redacción, idempotencia, esquema y la API HTTP. 5 bugs reales encontrados y corregidos (ver `CHANGELOG.md`), cada uno con su prueba nueva.
+- [x] `GUIA.md`: guía paso a paso de instalación, configuración, primer uso y despliegue en producción, distinta del README.
+**Criterio de éxito:** cero hallazgos de seguridad sin revisar, cero bugs conocidos sin corregir o sin documentar como limitación, y una persona nueva puede seguir `GUIA.md` de punta a punta sin tener que leer el código.
  
 ---
  

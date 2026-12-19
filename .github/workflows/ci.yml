@@ -22,7 +22,7 @@ jobs:
       - name: ruff (formato)
         run: ruff format --check src tests api scripts migrations benchmarks examples
       - name: mypy
-        run: mypy src/universal_db
+        run: mypy src/oneconnector
 
   seguridad:
     name: Seguridad (bandit + pip-audit)
@@ -35,7 +35,7 @@ jobs:
       - name: Instalar dependencias de desarrollo
         run: pip install -r requirements-dev.txt
       - name: bandit (busca patrones de código inseguro)
-        run: bandit -r src/universal_db -ll
+        run: bandit -r src/oneconnector -ll
       - name: pip-audit (busca CVEs en dependencias instaladas)
         run: pip-audit
 
@@ -51,18 +51,27 @@ jobs:
       - name: Instalar dependencias de desarrollo
         run: pip install -r requirements-dev.txt
       - name: Pruebas unitarias con cobertura
+        # --cov-fail-under=0 anula aquí el fail_under=80 de pyproject.toml
+        # (pytest-cov lo toma de ahí incluso sin pasar la bandera): muchos
+        # adaptadores (Mongo, Redis, Firebase, DynamoDB, Elasticsearch,
+        # Cassandra...) solo se ejercitan de verdad contra una base real,
+        # en el job de integración de abajo. El mínimo del 80% se exige en
+        # el job "cobertura", sobre el total combinado de unitarias +
+        # integración — ver ese job y tool.coverage.report en pyproject.toml.
+        env:
+          COVERAGE_FILE: .coverage.unitarias
         run: >
           pytest tests
           --ignore=tests/integracion
-          --cov=src/universal_db
+          --cov=src/oneconnector
           --cov-report=term-missing
-          --cov-report=xml
-          --cov-fail-under=80
-      - name: Subir reporte de cobertura
+          --cov-fail-under=0
+      - name: Subir datos de cobertura (unitarias)
         uses: actions/upload-artifact@v4
         with:
-          name: cobertura-unitarias
-          path: coverage.xml
+          name: cobertura-datos-unitarias
+          path: .coverage.unitarias
+          include-hidden-files: true
 
   pruebas_integracion:
     name: Pruebas de integración (Postgres + Mongo + Redis reales)
@@ -77,5 +86,47 @@ jobs:
           python-version: "3.11"
       - name: Instalar dependencias de desarrollo
         run: pip install -r requirements-dev.txt
-      - name: Pruebas de integración
-        run: pytest tests/integracion -m integracion -v
+      - name: Pruebas de integración con cobertura
+        # Mismo motivo que en el job de unitarias: el mínimo del 80% se
+        # exige una sola vez, combinado, en el job "cobertura".
+        env:
+          COVERAGE_FILE: .coverage.integracion
+        run: >
+          pytest tests/integracion -m integracion -v
+          --cov=src/oneconnector
+          --cov-report=term-missing
+          --cov-fail-under=0
+      - name: Subir datos de cobertura (integración)
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-datos-integracion
+          path: .coverage.integracion
+          include-hidden-files: true
+
+  cobertura:
+    name: Cobertura combinada (mínimo 80%)
+    runs-on: ubuntu-latest
+    needs: [pruebas_unitarias, pruebas_integracion]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Instalar dependencias de desarrollo
+        run: pip install -r requirements-dev.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: cobertura-datos-unitarias
+      - uses: actions/download-artifact@v4
+        with:
+          name: cobertura-datos-integracion
+      - name: Combinar los dos reportes y exigir el mínimo
+        run: |
+          coverage combine .coverage.unitarias .coverage.integracion
+          coverage report -m
+          coverage xml
+      - name: Subir el reporte combinado
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-combinada
+          path: coverage.xml

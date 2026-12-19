@@ -1,7 +1,7 @@
 SQLAlchemy==2.0.36
 psycopg2-binary==2.9.10
 PyMySQL==1.1.1
-pymongo==4.10.1
+pymongo==4.18.3
 firebase-admin==6.6.0
 redis==5.2.1
 
@@ -10,7 +10,7 @@ boto3==1.35.74               # DynamoDB
 elasticsearch==8.16.0        # también sirve para OpenSearch (API compatible)
 cassandra-driver==3.29.2
 PyYAML==6.0.2
-python-dotenv==1.0.1
+python-dotenv==1.2.2
 tenacity==9.0.0
 pydantic==2.10.3
 
@@ -21,18 +21,18 @@ alembic==1.14.0
 # Revisa que las versiones de opentelemetry-* coincidan entre sí (viajan
 # juntas en un mismo "release train"); estas son las vigentes al escribir esto.
 prometheus-client==0.21.1
-opentelemetry-api==1.29.0
-opentelemetry-sdk==1.29.0
-opentelemetry-exporter-otlp-proto-http==1.29.0
-opentelemetry-instrumentation-fastapi==0.50b0
+opentelemetry-api==1.46.2
+opentelemetry-sdk==1.46.2
+opentelemetry-exporter-otlp-proto-http==1.46.2
+opentelemetry-instrumentation-fastapi==0.67b2
 
 # Para exponer el conector como servicio HTTP (api/main.py)
-fastapi==0.115.6
+fastapi==0.168.3
+starlette==1.10.0
 uvicorn==0.34.0
 
 # Opcional: logging centralizado de errores (solo si defines SENTRY_DSN)
 sentry-sdk==2.19.2
 
 # Para pruebas
-pytest==8.3.3
-mongomock==4.2.0.post1
+pytest==9.0.3

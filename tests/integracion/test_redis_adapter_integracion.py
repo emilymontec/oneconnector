@@ -5,9 +5,9 @@ efímero (testcontainers).
 
 import pytest
 
-from universal_db.adapters.redis_adapter import AdaptadorRedis
-from universal_db.consulta import Consulta
-from universal_db.exceptions import ErrorDeConexion, OperadorNoSoportado
+from oneconnector.adapters.redis_adapter import AdaptadorRedis
+from oneconnector.consulta import Consulta
+from oneconnector.exceptions import ErrorDeConexion, OperadorNoSoportado
 
 from .conftest import requiere_docker
 

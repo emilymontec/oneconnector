@@ -1,0 +1,53 @@
+name: Publicar en PyPI
+
+# Se dispara al crear un tag "vX.Y.Z" (ej: v1.0.0), que debe coincidir
+# con la versión declarada en pyproject.toml. Usa "trusted publishing"
+# de PyPI (OIDC): no hace falta guardar ningún token de PyPI como
+# secreto del repositorio, pero sí hay que configurar el publisher una
+# vez desde pypi.org -> tu proyecto "oneconnector" -> Publishing,
+# apuntando a este repositorio, el workflow "publish.yml" y el
+# ambiente "pypi" de abajo.
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  construir:
+    name: Construir el paquete (sdist + wheel)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Instalar herramientas de empaquetado
+        run: pip install build twine
+      - name: Construir
+        run: python -m build
+      - name: Verificar los metadatos del paquete
+        run: twine check dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publicar:
+    name: Publicar en PyPI
+    needs: construir
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/oneconnector/
+    permissions:
+      id-token: write  # requerido por el trusted publishing de PyPI
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

@@ -49,36 +49,61 @@ Fase 7 (observabilidad):
 import inspect
 import os
 import sys
-import time
 import uuid
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
+from contextlib import asynccontextmanager
+
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
-from universal_db import GestorBases
-from universal_db.auditoria import registrar_escritura
-from universal_db.auth import Cliente, ControlAcceso
-from universal_db.exceptions import (
+from oneconnector import GestorBases
+from oneconnector.auditoria import registrar_escritura
+from oneconnector.auth import Cliente, ControlAcceso
+from oneconnector.exceptions import (
     ErrorConectorDB,
     ErrorDeAutenticacion,
     ErrorDePermiso,
 )
-from universal_db.logging_config import configurar_logging, establecer_id_peticion, restablecer_id_peticion
-from universal_db.observabilidad import configurar_observabilidad
-from universal_db.rate_limit import LimitadorPeticiones
-from universal_db.redaccion import AdaptadorConRedaccion
+from oneconnector.logging_config import configurar_logging, establecer_id_peticion, restablecer_id_peticion
+from oneconnector.observabilidad import configurar_observabilidad
+from oneconnector.rate_limit import LimitadorPeticiones
+from oneconnector.redaccion import AdaptadorConRedaccion
 
 configurar_logging()
 configurar_observabilidad()
 
+gestor = GestorBases()
+control_acceso: ControlAcceso | None = None
+limitador = LimitadorPeticiones(peticiones_por_minuto=int(os.environ.get("RATE_LIMIT_POR_MINUTO", "60")))
+
+
+@asynccontextmanager
+async def ciclo_de_vida(app: FastAPI):
+    # Startup (antes `@app.on_event("startup")`, deprecado desde FastAPI
+    # 0.1xx en favor de este `lifespan`): todo lo que va antes del `yield`
+    # corre al arrancar, y lo que va después, al apagar.
+    global control_acceso
+    gestor.cargar_desde_config(
+        ruta_yaml=os.environ.get("RUTA_CONFIG_YAML", "config/databases.yaml"),
+        ruta_env=os.environ.get("RUTA_ENV", ".env"),
+    )
+    control_acceso = ControlAcceso.desde_config(
+        ruta_yaml=os.environ.get("RUTA_CONFIG_CLIENTES", "config/clientes.yaml"),
+        ruta_env=os.environ.get("RUTA_ENV", ".env"),
+    )
+    yield
+    gestor.cerrar_todas()
+
+
 app = FastAPI(
-    title="Conector Universal de Bases de Datos",
+    title="OneConnector",
     description="API para consultar varias bases de datos (SQL, Mongo, Firebase, Redis) con una sola interfaz.",
     version="0.1.0",
+    lifespan=ciclo_de_vida,
 )
 
 try:
@@ -90,10 +115,6 @@ except ImportError:
     # igual se crean (ver observabilidad.py), solo que no quedan
     # anidados dentro de un span de la petición HTTP en sí.
     pass
-
-gestor = GestorBases()
-control_acceso: ControlAcceso | None = None
-limitador = LimitadorPeticiones(peticiones_por_minuto=int(os.environ.get("RATE_LIMIT_POR_MINUTO", "60")))
 
 
 @app.middleware("http")
@@ -112,24 +133,6 @@ async def middleware_request_id(request: Request, call_next):
         restablecer_id_peticion(token)
     respuesta.headers["X-Request-ID"] = id_peticion
     return respuesta
-
-
-@app.on_event("startup")
-def al_iniciar():
-    global control_acceso
-    gestor.cargar_desde_config(
-        ruta_yaml=os.environ.get("RUTA_CONFIG_YAML", "config/databases.yaml"),
-        ruta_env=os.environ.get("RUTA_ENV", ".env"),
-    )
-    control_acceso = ControlAcceso.desde_config(
-        ruta_yaml=os.environ.get("RUTA_CONFIG_CLIENTES", "config/clientes.yaml"),
-        ruta_env=os.environ.get("RUTA_ENV", ".env"),
-    )
-
-
-@app.on_event("shutdown")
-def al_apagar():
-    gestor.cerrar_todas()
 
 
 class FiltroBody(BaseModel):
@@ -153,6 +156,21 @@ class ActualizarMuchosBody(BaseModel):
     # Cada entrada es [filtro, datos]; una lista de 2 elementos en vez de
     # una tupla porque así es como llega un array JSON.
     actualizaciones: list[list[dict]]
+
+    @field_validator("actualizaciones")
+    @classmethod
+    def _cada_entrada_es_un_par_filtro_datos(cls, valor: list[list[dict]]) -> list[list[dict]]:
+        # Sin esto, una entrada con 1 o 3 elementos pasa la validación de
+        # Pydantic (es una list[dict] válida) y revienta más abajo con un
+        # IndexError sin capturar al hacer `par[1]` — un 500 genérico en
+        # vez de un 422 claro sobre qué vino mal.
+        for i, par in enumerate(valor):
+            if len(par) != 2:
+                raise ValueError(
+                    f"La entrada {i} de 'actualizaciones' tiene {len(par)} elemento(s); "
+                    "debe ser exactamente [filtro, datos] (2 elementos)."
+                )
+        return valor
 
 
 class UpsertBody(BaseModel):
@@ -444,7 +462,11 @@ def upsert(
         tabla=coleccion,
         filtro=body.filtro,
         datos=body.datos,
-        resultado={"operacion": resultado.operacion, "id": resultado.id, "modificados": resultado.modificados},
+        resultado={
+            "operacion": resultado.operacion,
+            "id": resultado.id,
+            "modificados": resultado.modificados,
+        },
         campos_sensibles=_campos_sensibles_de(adaptador),
     )
     return {"operacion": resultado.operacion, "id": resultado.id, "modificados": resultado.modificados}

@@ -12,12 +12,13 @@ import fnmatch
 
 import pytest
 
-from universal_db.adapters.sql_adapter import AdaptadorSQL
-from universal_db.base_adapter import AdaptadorBase
-from universal_db.cache import AdaptadorConCache, CacheRedis
-from universal_db.consulta import Consulta, Operador
-from universal_db.exceptions import ErrorDeConfiguracion
-from universal_db.factory import FabricaAdaptadores
+from oneconnector.adapters.sql_adapter import AdaptadorSQL
+from oneconnector.base_adapter import AdaptadorBase
+from oneconnector.cache import AdaptadorConCache, CacheRedis
+from oneconnector.consulta import Consulta, Operador
+from oneconnector.exceptions import ErrorDeConfiguracion
+from oneconnector.factory import FabricaAdaptadores
+from oneconnector.observabilidad import AdaptadorConObservabilidad
 
 
 class CacheFalso:
@@ -242,7 +243,10 @@ def test_factory_envuelve_con_cache(tmp_path):
         {"tipo": "sqlite", "url": url, "cache": {"url": "redis://localhost:6379/0", "ttl": 5}},
     )
     assert isinstance(adaptador, AdaptadorConCache)
-    assert isinstance(adaptador.adaptador, AdaptadorSQL)
+    # Fase 7: toda base siempre se envuelve primero en AdaptadorConObservabilidad
+    # (ver factory.py), así que AdaptadorSQL queda una capa más adentro.
+    assert isinstance(adaptador.adaptador, AdaptadorConObservabilidad)
+    assert isinstance(adaptador.adaptador.adaptador, AdaptadorSQL)
     adaptador.cerrar()
 
 

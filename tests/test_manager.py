@@ -11,9 +11,9 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from universal_db import GestorBases
-from universal_db.base_adapter import AdaptadorBase
-from universal_db.exceptions import BaseDeDatosNoRegistrada
+from oneconnector import GestorBases
+from oneconnector.base_adapter import AdaptadorBase
+from oneconnector.exceptions import BaseDeDatosNoRegistrada
 
 
 class AdaptadorFalso(AdaptadorBase):

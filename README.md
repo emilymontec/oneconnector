@@ -1,10 +1,26 @@
-# Conector Universal de Bases de Datos
+# OneConnector
+
+> Antes conocido como "Conector Universal de Bases de Datos" — mismo
+> proyecto, mismo código, nuevo nombre a partir de la Fase 9.
 
 Librería en Python que permite conectar **cualquier base de datos**
-(PostgreSQL, MySQL, SQLite, MongoDB, Firebase, y cualquier motor SQL
-soportado por SQLAlchemy) a una app con una **única forma de llamar**:
+(PostgreSQL, MySQL, SQLite, MongoDB, Firebase, Redis, DynamoDB,
+Elasticsearch/OpenSearch, Cassandra, y cualquier motor SQL soportado
+por SQLAlchemy) a una app con una **única forma de llamar**:
 `buscar`, `insertar`, `actualizar`, `eliminar`, sin importar el motor
 real que haya detrás.
+
+```bash
+pip install oneconnector[postgresql,mongodb,redis]
+oneconnector listar
+```
+
+Ver [`GUIA.md`](GUIA.md) para el recorrido paso a paso (instalación,
+configuración, primer uso y despliegue en producción); este README es
+la referencia completa de cada pieza. Ver también
+[`CHANGELOG.md`](CHANGELOG.md) para el historial de versiones y
+[`docs/`](docs/) para la documentación publicada con MkDocs (Fase 9,
+sección 16).
 
 ## 1. Arquitectura
 
@@ -14,13 +30,28 @@ tu app
   ▼
 GestorBases  ──► decide qué adaptador usar según el nombre ("ventas", "logs", "usuarios"...)
   │
-  ├── AdaptadorSQL      (Postgres, MySQL, SQLite...) vía SQLAlchemy
-  ├── AdaptadorMongo    (MongoDB) vía pymongo
-  └── AdaptadorFirebase (Firestore) vía firebase-admin
+  ├── AdaptadorSQL          (Postgres, MySQL, SQLite, SQL Server, Oracle) vía SQLAlchemy
+  ├── AdaptadorMongo        (MongoDB) vía pymongo
+  ├── AdaptadorFirebase     (Firestore) vía firebase-admin
+  ├── AdaptadorRedis
+  ├── AdaptadorDynamoDB
+  ├── AdaptadorElasticsearch (/OpenSearch)
+  ├── AdaptadorCassandra
+  └── AdaptadorMemoria      (sin servidor, para pruebas)
 ```
 
-- **`base_adapter.py`**: el contrato (interfaz) que cumplen todos los adaptadores.
-- **`factory.py`**: lee la configuración y crea el adaptador correcto.
+Cada adaptador real se envuelve, en este orden, en capas opcionales
+que agrega `factory.py` según lo que pida el YAML de esa base: caché
+(Fase 3), redacción de campos sensibles (Fase 4), validación de
+esquema (Fase 6) e idempotencia (Fase 5). La única capa que **siempre**
+está activa, sin que haga falta pedirla en el YAML, es la de
+observabilidad (Fase 7: métricas, trazas y logs). La app nunca ve esas
+capas: llama `buscar()`/`insertar()` sobre lo que
+`gestor.obtener("ventas")` le devuelva, sin saber (ni necesitar saber)
+cuántas capas hay detrás ni qué motor real responde.
+
+- **`base_adapter.py`**: el contrato (interfaz) que cumplen todos los adaptadores — `buscar`, `insertar`, `actualizar`, `eliminar`, `probar_conexion`, `cerrar`, y los operadores de escritura y transacciones de la Fase 5.
+- **`factory.py`**: lee la configuración de una base, crea el adaptador real que le corresponde y lo envuelve en las capas opcionales que ese YAML pida.
 - **`manager.py` (`GestorBases`)**: guarda todas las conexiones abiertas y es lo único con lo que interactúa el resto de tu app.
 - **`config.py`**: lee `config/databases.yaml` y reemplaza `${VARIABLE}` con lo que haya en tu `.env`.
 
@@ -44,13 +75,31 @@ GestorBases  ──► decide qué adaptador usar según el nombre ("ventas", "l
 `docs/nuevo_adaptador.md` — el criterio de éxito de la Fase 8 es que
 sea un solo archivo nuevo más un par de líneas en `factory.py`.
 
-## 3. Instalación local
+## 3. Instalación
+
+Requisitos: Python 3.11 o superior.
+
+### 3.1. Como dependencia, desde PyPI
+
+Para usar OneConnector dentro de otra app (no para modificar su
+código), instálalo igual que cualquier paquete, pidiendo solo los
+motores que necesitas (ver la tabla de "extras" en la Fase 9 más
+abajo):
+
+```bash
+pip install oneconnector[postgresql,mongodb,redis]
+```
+
+Esto deja disponible tanto la librería (`from oneconnector import GestorBases`)
+como el comando `oneconnector` (alias corto: `oc`) en tu entorno virtual.
+
+### 3.2. Para desarrollar el propio proyecto, en local
 
 Requisitos: Python 3.11 o superior.
 
 ```bash
 # 1. Clona o descomprime el proyecto, y entra a la carpeta
-cd universal-db-connector
+cd oneconnector
 
 # 2. Crea un entorno virtual
 python -m venv .venv
@@ -99,7 +148,7 @@ memoria para probar la lógica del gestor.
 ## 4. Guía de uso
 
 ```python
-from universal_db import GestorBases
+from oneconnector import GestorBases
 
 gestor = GestorBases()
 gestor.cargar_desde_config("config/databases.yaml", ".env")
@@ -140,8 +189,8 @@ automáticamente la próxima vez que llames `cargar_desde_config()`.
 
 ### Agregar un motor de base de datos nuevo (si no está en la lista)
 
-1. Crea `src/universal_db/adapters/mi_adaptador.py` heredando de `AdaptadorBase` e implementando los 6 métodos.
-2. Regístralo en `src/universal_db/adapters/__init__.py`.
+1. Crea `src/oneconnector/adapters/mi_adaptador.py` heredando de `AdaptadorBase` e implementando los 6 métodos.
+2. Regístralo en `src/oneconnector/adapters/__init__.py`.
 3. Agrega una rama para ese `tipo` en `factory.py`.
 4. Declara en `OPERADORES_SOPORTADOS` qué operadores de `Consulta` puede traducir tu motor (ver sección siguiente).
 
@@ -154,7 +203,7 @@ paginación y proyección de campos — **la misma consulta funciona igual
 en SQL, Mongo, Redis o Firebase**, sin reescribirla por motor:
 
 ```python
-from universal_db.consulta import Consulta
+from oneconnector.consulta import Consulta
 
 consulta = (
     Consulta()
@@ -219,7 +268,7 @@ de "salta N filas", dices "continúa justo después de este valor del
 campo de orden". Es O(1) en vez de O(N):
 
 ```python
-from universal_db.consulta import Consulta, siguiente_cursor
+from oneconnector.consulta import Consulta, siguiente_cursor
 
 consulta = Consulta().ordenar("id", "asc").paginar(limite=100)
 pagina = adaptador.buscar("pedidos", consulta)
@@ -269,7 +318,7 @@ bases_datos:
     cache:
       url: redis://localhost:6379/0
       ttl: 60                  # segundos que vive cada entrada (por defecto 60)
-      prefijo: "udb:cache:"    # opcional
+      prefijo: "oneconnector:cache:"    # opcional
 ```
 
 Con eso, `buscar()` se sirve desde Redis cuando la misma consulta se
@@ -456,7 +505,7 @@ confiable.
 ### Saga mejorada: reintentos por paso y tiempo máximo
 
 ```python
-from universal_db.saga import Saga, Paso
+from oneconnector.saga import Saga, Paso
 
 saga = Saga()
 saga.agregar(Paso(
@@ -546,7 +595,7 @@ También se puede usar directo, sin pasar por el YAML (por ejemplo, en
 pruebas):
 
 ```python
-from universal_db.esquema import AdaptadorConEsquema
+from oneconnector.esquema import AdaptadorConEsquema
 
 adaptador_validado = AdaptadorConEsquema(adaptador_real, {"pedidos": Pedido})
 ```
@@ -569,7 +618,7 @@ contra el modelo: columnas que el modelo espera y no están, columnas
 que la tabla tiene y el modelo no declara, y tipos que no coinciden.
 
 ```python
-from universal_db.esquema import comparar_esquema_sql
+from oneconnector.esquema import comparar_esquema_sql
 
 reporte = comparar_esquema_sql(ventas, "pedidos", Pedido)
 print(reporte)  # "El esquema coincide..." o el detalle de las diferencias
@@ -660,31 +709,46 @@ disponible).
 ## 10. Integración continua (CI) y calidad de código
 
 El archivo `.github/workflows/ci.yml` corre en cada `push` o `pull
-request` a `main`, con cuatro jobs independientes:
+request` a `main`, con cinco jobs:
 
 1. **`lint`**: `ruff check`, `ruff format --check` y `mypy` sobre `src/`, `tests/`, `api/`, `scripts/`, `migrations/`, `benchmarks/` y `examples/`.
 2. **`seguridad`** (Fase 4): `bandit` (busca patrones de código inseguro, como `eval` o SQL armado por concatenación) y `pip-audit` (busca CVEs conocidos en las dependencias instaladas).
-3. **`pruebas_unitarias`**: `pytest` sobre todo menos `tests/integracion`, con cobertura (`pytest-cov`) y falla si baja de 80% (`--cov-fail-under=80`).
-4. **`pruebas_integracion`**: corre solo `tests/integracion`, que usa `testcontainers` para levantar Postgres, MongoDB y Redis **reales y efímeros** (requiere Docker en el runner). Es más lenta a propósito, por eso está separada del job de unitarias.
+3. **`pruebas_unitarias`**: `pytest` sobre todo menos `tests/integracion`, con cobertura (`pytest-cov`), y sube los datos crudos de cobertura como artefacto.
+4. **`pruebas_integracion`**: corre solo `tests/integracion`, que usa `testcontainers` para levantar Postgres, MongoDB y Redis **reales y efímeros** (requiere Docker en el runner); también con cobertura, y también sube sus datos crudos. Es más lenta a propósito, por eso está separada del job de unitarias.
+5. **`cobertura`**: combina los datos de los dos jobs anteriores (`coverage combine`) y **ahí sí** exige el mínimo de 80% (`fail_under` en `pyproject.toml`).
+
+El mínimo de 80% se exige sobre unitarias + integración **combinadas**,
+no sobre cada job por separado: varios adaptadores (Mongo, Redis,
+Firebase, DynamoDB, Elasticsearch, Cassandra...) tienen poquísima
+cobertura con solo las pruebas unitarias, porque la mayoría de su
+lógica se ejercita contra una base real en `tests/integracion`. Pedir
+80% a cada job por separado habría hecho fallar el job de unitarias
+siempre, sin importar qué tan bien probado estuviera el código.
 
 Para correrlo localmente:
 
 ```bash
 pip install -r requirements-dev.txt
 
-# Rápido, sin Docker:
-pytest tests --ignore=tests/integracion --cov=src/universal_db --cov-report=term-missing
+# Rápido, sin Docker (cobertura parcial, se espera que no llegue a 80%):
+pytest tests --ignore=tests/integracion --cov=src/oneconnector --cov-report=term-missing --cov-fail-under=0
 
-# Con Docker corriendo, bases reales:
-pytest tests/integracion -m integracion -v
+# Con Docker corriendo, bases reales (cobertura parcial, complementaria a la de arriba):
+pytest tests/integracion -m integracion -v --cov=src/oneconnector --cov-report=term-missing --cov-fail-under=0
+
+# Para ver el total combinado (lo que de verdad exige CI), corre los dos bloques
+# de arriba con COVERAGE_FILE=.coverage.unitarias / .coverage.integracion
+# respectivamente, y luego:
+coverage combine .coverage.unitarias .coverage.integracion
+coverage report -m   # falla con código 2 si el total combinado es menor a 80%
 
 # Lint y tipos:
 ruff check src tests api scripts migrations benchmarks examples
 ruff format --check src tests api scripts migrations benchmarks examples
-mypy src/universal_db
+mypy src/oneconnector
 
 # Seguridad:
-bandit -r src/universal_db -ll
+bandit -r src/oneconnector -ll
 pip-audit
 ```
 
@@ -715,13 +779,13 @@ Cada operación contra cada base queda instrumentada automáticamente
 (no hay que configurar nada): `GET /metricas` expone, en formato
 Prometheus, tres series:
 
-- `udb_operaciones_total{base, operacion, resultado}` — contador. Con
-  PromQL: `rate(udb_operaciones_total[1m])` da las consultas por
+- `oneconnector_operaciones_total{base, operacion, resultado}` — contador. Con
+  PromQL: `rate(oneconnector_operaciones_total[1m])` da las consultas por
   segundo, por base y operación.
-- `udb_latencia_segundos{base, operacion}` — histograma. Con
-  `histogram_quantile(0.95, sum by (le, base, operacion) (rate(udb_latencia_segundos_bucket[5m])))`
+- `oneconnector_latencia_segundos{base, operacion}` — histograma. Con
+  `histogram_quantile(0.95, sum by (le, base, operacion) (rate(oneconnector_latencia_segundos_bucket[5m])))`
   se saca la latencia p95.
-- `udb_errores_total{base, operacion, tipo_error}` — contador, para
+- `oneconnector_errores_total{base, operacion, tipo_error}` — contador, para
   saber qué tipo de excepción está fallando sin ir a buscar en los
   logs.
 
@@ -737,7 +801,7 @@ consultas por segundo, latencia p95/p50, errores y tasa de error.
 
 ### Trazas distribuidas con OpenTelemetry
 
-Cada operación abre un span `udb.<operacion>` con atributos `db.base`/
+Cada operación abre un span `oneconnector.<operacion>` con atributos `db.base`/
 `db.tabla`. Si `opentelemetry-instrumentation-fastapi` está instalado
 (ya está en `requirements.txt`), la API HTTP se instrumenta sola al
 arrancar: el span de la petición HTTP contiene anidados los spans de
@@ -765,15 +829,15 @@ nuevo si no — que queda en la respuesta (mismo header) y en TODAS las
 líneas de log que esa petición genere:
 
 ```
-2026-12-04 ... | INFO | universal_db.auditoria | [req=a1b2c3d4-...] | auditoria {"operacion": "insertar", ...}
+2026-12-04 ... | INFO | oneconnector.auditoria | [req=a1b2c3d4-...] | auditoria {"operacion": "insertar", ...}
 ```
 
 Así, ante un error, se puede filtrar el log completo de una petición
 por su `request_id` sin tener que adivinar por la hora. Si usas
-`universal_db` como librería (sin pasar por la API HTTP), puedes fijar
+`oneconnector` como librería (sin pasar por la API HTTP), puedes fijar
 tu propio `request_id` (por ejemplo, el id de un job o un mensaje de
 cola) con `establecer_id_peticion()`/`restablecer_id_peticion()` de
-`universal_db.logging_config`.
+`oneconnector.logging_config`.
 
 ### `/salud`: liveness y readiness por separado
 
@@ -798,7 +862,7 @@ tardó.
 
 ## 12. Logging y monitoreo (Sentry opcional)
 
-`src/universal_db/logging_config.py` configura logs estructurados en
+`src/oneconnector/logging_config.py` configura logs estructurados en
 consola, con `request_id` en cada línea (ver sección 11). Si defines
 `SENTRY_DSN` en tu `.env`, los errores también se envían
 automáticamente a Sentry, sin cambiar nada más en el código. Si no
@@ -806,7 +870,7 @@ defines `SENTRY_DSN`, el proyecto sigue funcionando igual, solo con
 logs en consola.
 
 ```python
-from universal_db.logging_config import configurar_logging
+from oneconnector.logging_config import configurar_logging
 configurar_logging(nivel="INFO")
 ```
 
@@ -847,7 +911,7 @@ esa base/tabla/operación → `403`.
 El roadmap pedía "API key por cliente, o JWT"; se eligió API key porque
 resuelve el mismo problema sin añadir una dependencia nueva. Si más
 adelante hace falta JWT, el único punto que habría que tocar es
-`ControlAcceso.autenticar()` en `src/universal_db/auth.py` — el resto
+`ControlAcceso.autenticar()` en `src/oneconnector/auth.py` — el resto
 (permisos, rate limit, auditoría) no depende de cómo se autenticó el
 cliente.
 
@@ -857,7 +921,7 @@ Configurable con la variable de entorno `RATE_LIMIT_POR_MINUTO`
 (por defecto 60). Al superarlo, la API responde `429`.
 
 **Nota honesta sobre el alcance**: el contador (`LimitadorPeticiones`,
-en `src/universal_db/rate_limit.py`) vive en memoria, por proceso. Si
+en `src/oneconnector/rate_limit.py`) vive en memoria, por proceso. Si
 corres la API con varios workers o varias réplicas, cada uno lleva su
 propio contador, así que el límite real termina siendo
 `RATE_LIMIT_POR_MINUTO × número de procesos`. Para un límite exacto en
@@ -897,19 +961,19 @@ Con eso, `buscar()`/`iterar()` devuelven esos campos como `"***"` en
 vez del valor real (lo que se guarda en la base no se toca, solo lo que
 sale), y el log de auditoría (ver siguiente punto) también los redacta
 antes de escribir la línea. Es un envoltorio transparente
-(`AdaptadorConRedaccion`, en `src/universal_db/redaccion.py`), igual que
+(`AdaptadorConRedaccion`, en `src/oneconnector/redaccion.py`), igual que
 la caché de la Fase 3: si no lo configuras, nada cambia.
 
 ### Auditoría de escrituras
 
 Cada `insertar`/`actualizar`/`eliminar` hecho a través de la API HTTP
-queda en el log (`src/universal_db/auditoria.py`), con quién (el
+queda en el log (`src/oneconnector/auditoria.py`), con quién (el
 cliente autenticado), qué (operación, base, tabla, filtro/datos — ya
 redactados), y cuándo (timestamp UTC), en una línea de texto con un
 JSON embebido, lista para que una plataforma de logs la indexe:
 
 ```
-2026-11-29 ... | INFO | universal_db.auditoria | auditoria {"cuando": "...", "quien": "app_movil", "operacion": "insertar", "base": "ventas", "tabla": "pedidos", "filtro": null, "datos": {"estado": "pendiente"}, "resultado": {"id": 42}}
+2026-11-29 ... | INFO | oneconnector.auditoria | auditoria {"cuando": "...", "quien": "app_movil", "operacion": "insertar", "base": "ventas", "tabla": "pedidos", "filtro": null, "datos": {"estado": "pendiente"}, "resultado": {"id": 42}}
 ```
 
 La auditoría vive en la capa de la API (no dentro de los adaptadores)
@@ -967,16 +1031,77 @@ Cassandra en `tests/integracion/` la corren contra motores reales.
 Ver `docs/nuevo_adaptador.md` (guía paso a paso) y
 `docs/plantilla_adaptador.py` (plantilla para copiar). El criterio de
 éxito de la Fase 8: un solo archivo nuevo en
-`src/universal_db/adapters/`, un par de líneas en `factory.py`, y un
+`src/oneconnector/adapters/`, un par de líneas en `factory.py`, y un
 archivo de pruebas que herede `ContratoAdaptador`.
 
-## 16. Pendientes / lo que deberías revisar según tu caso
+## 16. Fase 9: paquete, CLI, documentación y demo
+
+**Objetivo del roadmap:** que otra persona pueda usar el conector en minutos.
+
+- **CLI `oneconnector`** (alias corto `oc`), instalado junto con el paquete (`[project.scripts]` en `pyproject.toml`):
+
+  ```bash
+  oneconnector listar                              # lista las bases configuradas y si responden
+  oneconnector probar --base ventas                # prueba una base puntual (o todas, sin --base)
+  oneconnector consultar ventas pedidos --limite 5  # corre buscar() desde la terminal
+  oneconnector generar-esquema --base ventas --tabla pedidos  # ver sección 8
+  oc --version
+  ```
+
+  También se puede correr sin instalar el paquete con `python -m oneconnector.cli`.
+
+- **Paquete publicable en PyPI** (`pip install oneconnector`): `pyproject.toml` ya
+  declara nombre, versión semántica, clasificadores, extras por motor
+  (sección 3) y metadatos (`Homepage`, `Documentation`). La publicación en sí
+  se dispara con un tag `vX.Y.Z` vía `.github/workflows/publish.yml`
+  (usa [*trusted publishing*](https://docs.pypi.org/trusted-publishers/) de
+  PyPI — no se guarda ningún token de PyPI en el repositorio; hay que
+  configurar el publisher una vez desde pypi.org apuntando a este repo
+  y a ese workflow).
+
+- **Tipado completo**: `src/oneconnector/py.typed` ya está presente y
+  declarado en `[tool.setuptools.package-data]`, así que los editores
+  dan autocompletado y `mypy` en proyectos que usen OneConnector como
+  dependencia puede revisar los tipos de verdad (no solo `Any`).
+
+- **Documentación con MkDocs, publicada en GitHub Pages**: `mkdocs.yml`
+  en la raíz arma el sitio a partir de `docs/`; `.github/workflows/docs.yml`
+  lo publica en GitHub Pages en cada push a `main`. Para verlo en local:
+
+  ```bash
+  pip install oneconnector[docs]
+  mkdocs serve
+  ```
+
+- **Demo ejecutable con un solo comando**: `examples/demo/` levanta
+  Postgres (pedidos), Mongo (eventos) y Redis (carrito) con Docker
+  Compose, corre un flujo de `insertar`/`buscar` contra las tres bases
+  usando la misma interfaz de OneConnector, y al final apaga los
+  contenedores:
+
+  ```bash
+  ./examples/demo/ejecutar_demo.sh
+  # o, de forma equivalente:
+  make demo
+  ```
+
+  Ver `examples/demo/README.md` para el detalle de qué hace cada paso
+  y cómo dejar los contenedores corriendo para seguir explorando.
+
+- **`CHANGELOG.md`**: versionado semántico desde la `0.1.0`; la `1.0.0`
+  marca el cierre de la Fase 9 y el cambio de nombre a OneConnector.
+
+## 17. Pendientes / lo que deberías revisar según tu caso
 
 Las Fases 1 (pruebas de integración y calidad), 2 (contrato de consultas
 unificado), 3 (paginación y rendimiento), 4 (seguridad), 5 (operadores
 de escritura y consistencia), 6 (esquemas, validación y migraciones),
-7 (observabilidad) y 8 (nuevos adaptadores) del roadmap ya están
-implementadas: `testcontainers`, cobertura con `pytest-cov`,
+7 (observabilidad), 8 (nuevos adaptadores) y 9 (paquete, CLI,
+documentación y demo — ver sección 16) del roadmap ya están
+implementadas (la Fase 10, "portafolio y difusión", se descartó a
+propósito: este es un proyecto serio/formal, no un portafolio —
+sin video de demo, sin artículo narrativo ni ADRs separados):
+`testcontainers`, cobertura con `pytest-cov`,
 ruff/mypy/pre-commit, el objeto `Consulta`, el tope por defecto de
 `buscar()`, la paginación por cursor, el generador `iterar()`, la caché
 opcional con Redis, el benchmark de rendimiento, los índices
@@ -998,8 +1123,10 @@ Grafana, trazas con OpenTelemetry, `request_id` en los logs,
 `/salud/viva`+`/salud/lista` (liveness/readiness), los adaptadores de
 DynamoDB/Elasticsearch/Cassandra/Memoria, y la suite de pruebas de
 contrato (`tests/contrato_adaptador.py`) con su guía para escribir
-adaptadores nuevos (`docs/nuevo_adaptador.md`). Lo que sigue abierto
-(Fase 9 en adelante):
+adaptadores nuevos (`docs/nuevo_adaptador.md`), el comando `oneconnector`/`oc`,
+el paquete listo para PyPI, el sitio de documentación con MkDocs y la
+demo de `examples/demo/`. Lo que queda abajo son detalles puntuales
+dentro de las fases ya hechas, no fases enteras pendientes:
 
 - **JWT como alternativa a API key**: el roadmap pedía "API key o JWT"; se implementó API key (ver sección 14). JWT queda como extensión posible, acotada a `ControlAcceso.autenticar()`.
 - **Rate limiting distribuido**: el limitador actual es por proceso (ver sección 14); para un límite exacto con varios workers/réplicas, el contador tendría que vivir en Redis.
@@ -1015,15 +1142,22 @@ adaptadores nuevos (`docs/nuevo_adaptador.md`). Lo que sigue abierto
 - **Rotación automática de credenciales**: el proyecto ya es compatible
   con gestores de secretos (ver sección 13), pero no incluye lógica
   propia de rotación; eso lo maneja la plataforma de despliegue.
+- **Publicación real en PyPI (Fase 9)**: el empaquetado y el workflow
+  de publicación están listos (sección 16), pero publicar de verdad
+  requiere el paso humano de configurar el *trusted publisher* en
+  pypi.org la primera vez.
 
-## 17. Estructura de archivos
+## 18. Estructura de archivos
 
 ```
-universal-db-connector/
+oneconnector/
 ├── README.md
+├── CHANGELOG.md                 # versionado semántico (Fase 9)
+├── mkdocs.yml                   # sitio de documentación (Fase 9)
+├── Makefile                     # `make demo`, `make docs`, `make test` (Fase 9)
 ├── requirements.txt
 ├── requirements-dev.txt
-├── pyproject.toml              # config de ruff, mypy, pytest y cobertura
+├── pyproject.toml              # config de ruff, mypy, pytest, cobertura y empaquetado (Fase 9)
 ├── .pre-commit-config.yaml
 ├── .env.example
 ├── Dockerfile
@@ -1036,6 +1170,10 @@ universal-db-connector/
 ├── scripts/
 │   └── generar_esquema.py       # comando de introspección: tabla SQL -> modelo Pydantic (Fase 6)
 ├── docs/
+│   ├── index.md                 # portada del sitio MkDocs (Fase 9)
+│   ├── instalacion.md           # Fase 9
+│   ├── guia_rapida.md           # Fase 9
+│   ├── cli.md                   # Fase 9
 │   ├── nuevo_adaptador.md       # guía paso a paso para escribir un adaptador nuevo (Fase 8)
 │   └── plantilla_adaptador.py   # plantilla para copiar (Fase 8)
 ├── grafana/
@@ -1043,7 +1181,9 @@ universal-db-connector/
 │   └── prometheus-scrape-ejemplo.yml
 ├── .github/
 │   └── workflows/
-│       └── ci.yml               # lint + pruebas unitarias + pruebas de integración
+│       ├── ci.yml                # lint + pruebas unitarias + pruebas de integración
+│       ├── docs.yml              # publica el sitio MkDocs en GitHub Pages (Fase 9)
+│       └── publish.yml           # publica en PyPI al crear un tag vX.Y.Z (Fase 9)
 ├── api/
 │   └── main.py
 ├── config/
@@ -1053,7 +1193,13 @@ universal-db-connector/
 │   ├── ejemplo_basico.py
 │   ├── ejemplo_consulta.py       # ejemplo del contrato de Consulta (Fase 2)
 │   ├── ejemplo_lotes_y_transacciones.py  # lotes, upsert, transaccion(), Saga mejorada (Fase 5)
-│   └── esquemas_ejemplo.py       # modelos de Pydantic de ejemplo (Fase 6)
+│   ├── esquemas_ejemplo.py       # modelos de Pydantic de ejemplo (Fase 6)
+│   └── demo/                     # demo ejecutable con un solo comando (Fase 9)
+│       ├── README.md
+│       ├── docker-compose.demo.yml   # Postgres (pedidos) + Mongo (eventos) + Redis (carrito)
+│       ├── databases.demo.yaml
+│       ├── demo.py
+│       └── ejecutar_demo.sh
 ├── benchmarks/
 │   └── benchmark_paginacion.py   # tiempos y memoria: tope, cursor e iterar (Fase 3)
 ├── tests/
@@ -1085,8 +1231,10 @@ universal-db-connector/
 │       ├── test_dynamodb_adapter_integracion.py      # Fase 8
 │       ├── test_elasticsearch_adapter_integracion.py  # Fase 8
 │       └── test_cassandra_adapter_integracion.py      # Fase 8
-└── src/universal_db/
+└── src/oneconnector/
     ├── __init__.py
+    ├── py.typed                    # tipado completo, PEP 561 (Fase 9)
+    ├── cli.py                      # comando `oneconnector`/`oc` (Fase 9)
     ├── base_adapter.py             # + insertar_muchos/actualizar_muchos/upsert/transaccion genéricos (Fase 5)
     ├── consulta.py                # Consulta/Condicion/Orden/Operador (Fases 2 y 3)
     ├── cache.py                   # caché opcional con Redis (Fase 3)

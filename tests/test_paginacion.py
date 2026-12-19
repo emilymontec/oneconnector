@@ -11,9 +11,9 @@ memoria de la que consume consultar 100".
 import pytest
 import sqlalchemy
 
-from universal_db.adapters.sql_adapter import AdaptadorSQL
-from universal_db.consulta import Consulta, siguiente_cursor
-from universal_db.exceptions import ErrorDeConsulta
+from oneconnector.adapters.sql_adapter import AdaptadorSQL
+from oneconnector.consulta import Consulta, siguiente_cursor
+from oneconnector.exceptions import ErrorDeConsulta
 
 
 @pytest.fixture

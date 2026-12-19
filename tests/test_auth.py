@@ -6,8 +6,8 @@ aparte, con un YAML temporal.
 
 import pytest
 
-from universal_db.auth import Cliente, ControlAcceso, PermisoBase, cargar_clientes
-from universal_db.exceptions import ErrorDeAutenticacion, ErrorDeConfiguracion, ErrorDePermiso
+from oneconnector.auth import Cliente, ControlAcceso, PermisoBase, cargar_clientes
+from oneconnector.exceptions import ErrorDeAutenticacion, ErrorDeConfiguracion, ErrorDePermiso
 
 
 def _cliente(nombre, api_key, permisos=None):
@@ -73,6 +73,18 @@ def test_autenticar_sin_api_key():
         control.autenticar(None)
     with pytest.raises(ErrorDeAutenticacion):
         control.autenticar("")
+
+
+def test_dos_clientes_con_la_misma_api_key_lanza_error_de_configuracion():
+    """Sin esta validación, el segundo cliente pisaría al primero en el
+    índice por api_key EN SILENCIO: alguien terminaría autenticado como
+    el cliente equivocado, con los permisos equivocados, sin ningún aviso."""
+    clientes = {
+        "app_movil": _cliente("app_movil", "clave-compartida-por-error"),
+        "app_web": _cliente("app_web", "clave-compartida-por-error"),
+    }
+    with pytest.raises(ErrorDeConfiguracion):
+        ControlAcceso(clientes)
 
 
 # --- cargar_clientes (YAML + .env) -------------------------------------------

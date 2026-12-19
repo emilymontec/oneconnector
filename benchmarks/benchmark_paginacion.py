@@ -37,8 +37,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 import sqlalchemy  # noqa: E402
 
-from universal_db.adapters.sql_adapter import AdaptadorSQL  # noqa: E402
-from universal_db.consulta import Consulta  # noqa: E402
+from oneconnector.adapters.sql_adapter import AdaptadorSQL  # noqa: E402
+from oneconnector.consulta import Consulta  # noqa: E402
 
 
 def _crear_adaptador(ruta: str) -> tuple[AdaptadorSQL, str]:
@@ -87,7 +87,7 @@ def main() -> None:
     )
     argumentos = parser.parse_args()
 
-    archivo = os.path.join(tempfile.mkdtemp(prefix="udb_bench_"), "bench.db")
+    archivo = os.path.join(tempfile.mkdtemp(prefix="oneconnector_bench_"), "bench.db")
     adaptador, _ = _crear_adaptador(archivo)
 
     print(f"Sembrando {argumentos.filas:,} filas en SQLite ({archivo}) ...")

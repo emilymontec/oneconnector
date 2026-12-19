@@ -11,8 +11,8 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from universal_db.exceptions import ErrorDeSagaTiempoExcedido
-from universal_db.saga import ErrorDeSaga, Paso, Saga
+from oneconnector.exceptions import ErrorDeSagaTiempoExcedido
+from oneconnector.saga import ErrorDeSaga, Paso, Saga
 
 
 def test_saga_exitosa_ejecuta_todos_los_pasos():
@@ -92,7 +92,12 @@ def test_reintenta_hasta_que_la_accion_funciona():
         return "ok"
 
     saga = Saga().agregar(
-        Paso(nombre="paso_inestable", accion=accion_con_fallas_transitorias, reintentos=2, espera_entre_reintentos=0.01)
+        Paso(
+            nombre="paso_inestable",
+            accion=accion_con_fallas_transitorias,
+            reintentos=2,
+            espera_entre_reintentos=0.01,
+        )
     )
     resultados = saga.ejecutar()
 
@@ -110,7 +115,11 @@ def test_agota_los_reintentos_y_deshace_lo_anterior():
 
     saga = Saga()
     saga.agregar(
-        Paso(nombre="paso_ok", accion=lambda: "creado", compensacion=lambda r: deshecho.__setitem__("paso_ok", True))
+        Paso(
+            nombre="paso_ok",
+            accion=lambda: "creado",
+            compensacion=lambda r: deshecho.__setitem__("paso_ok", True),
+        )
     )
     saga.agregar(
         Paso(nombre="paso_malo", accion=accion_siempre_falla, reintentos=2, espera_entre_reintentos=0.01)

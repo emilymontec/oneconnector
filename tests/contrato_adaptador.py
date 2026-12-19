@@ -6,7 +6,7 @@ en el archivo de pruebas del adaptador nuevo.
 
 Cómo usarla (ver también `docs/nuevo_adaptador.md`):
 
-    from contrato_adaptador import ContratoAdaptador
+    from tests.contrato_adaptador import ContratoAdaptador
 
     class TestMiAdaptadorNuevo(ContratoAdaptador):
         @pytest.fixture
@@ -38,8 +38,8 @@ import uuid
 
 import pytest
 
-from universal_db.consulta import Consulta, Operador
-from universal_db.exceptions import ErrorDeConsulta
+from oneconnector.consulta import Consulta, Operador
+from oneconnector.exceptions import ErrorDeConsulta
 
 
 def _valor_unico() -> str:
@@ -100,9 +100,7 @@ class ContratoAdaptador:
             pytest.skip("Este adaptador no declara soportar 'distinto'")
         marca = _valor_unico()
         adaptador.insertar(tabla, {"marca": marca, "estado": "activo"})
-        encontrados = adaptador.buscar(
-            tabla, Consulta().igual("marca", marca).distinto("estado", "inactivo")
-        )
+        encontrados = adaptador.buscar(tabla, Consulta().igual("marca", marca).distinto("estado", "inactivo"))
         assert len(encontrados) == 1
         adaptador.eliminar(tabla, {"marca": marca})
 
@@ -121,9 +119,7 @@ class ContratoAdaptador:
             pytest.skip("Este adaptador no declara soportar 'en_lista'")
         marca = _valor_unico()
         adaptador.insertar(tabla, {"marca": marca, "pais": "CO"})
-        encontrados = adaptador.buscar(
-            tabla, Consulta().igual("marca", marca).en_lista("pais", ["CO", "MX"])
-        )
+        encontrados = adaptador.buscar(tabla, Consulta().igual("marca", marca).en_lista("pais", ["CO", "MX"]))
         assert len(encontrados) == 1
         adaptador.eliminar(tabla, {"marca": marca})
 
@@ -180,7 +176,9 @@ class ContratoAdaptador:
         vistos = []
         cursor = None
         while True:
-            consulta = Consulta().igual("marca", marca).ordenar("n", "asc").paginar(limite=1).desde_cursor(cursor)
+            consulta = (
+                Consulta().igual("marca", marca).ordenar("n", "asc").paginar(limite=1).desde_cursor(cursor)
+            )
             pagina = adaptador.buscar(tabla, consulta)
             if not pagina:
                 break
@@ -202,9 +200,7 @@ class ContratoAdaptador:
         marca = _valor_unico()
         id1 = adaptador.insertar(tabla, {"marca": marca, "n": 1})
         id2 = adaptador.insertar(tabla, {"marca": marca, "n": 2})
-        total = adaptador.actualizar_muchos(
-            tabla, [({"id": id1}, {"n": 10}), ({"id": id2}, {"n": 20})]
-        )
+        total = adaptador.actualizar_muchos(tabla, [({"id": id1}, {"n": 10}), ({"id": id2}, {"n": 20})])
         assert total == 2
         adaptador.eliminar(tabla, {"marca": marca})
 

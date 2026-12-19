@@ -11,13 +11,15 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from universal_db.exceptions import ErrorDeConfiguracion, TipoDeBaseNoSoportado
-from universal_db.factory import FabricaAdaptadores
+from oneconnector.exceptions import ErrorDeConfiguracion, TipoDeBaseNoSoportado
+from oneconnector.factory import FabricaAdaptadores
 
 
 def test_tipo_no_soportado_lanza_error():
+    # "cassandra" es un tipo soportado desde la Fase 8; se usa un tipo
+    # que no existe en ningún adaptador para probar este caso.
     with pytest.raises(TipoDeBaseNoSoportado):
-        FabricaAdaptadores.crear("rara", {"tipo": "cassandra"})
+        FabricaAdaptadores.crear("rara", {"tipo": "motor_inexistente"})
 
 
 def test_falta_tipo_lanza_error_de_configuracion():

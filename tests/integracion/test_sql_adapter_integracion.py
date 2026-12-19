@@ -9,9 +9,9 @@ incorrectas y tabla inexistente.
 import pytest
 import sqlalchemy
 
-from universal_db.adapters.sql_adapter import AdaptadorSQL
-from universal_db.consulta import Consulta
-from universal_db.exceptions import ErrorDeConexion
+from oneconnector.adapters.sql_adapter import AdaptadorSQL
+from oneconnector.consulta import Consulta
+from oneconnector.exceptions import ErrorDeConexion
 
 from .conftest import requiere_docker
 

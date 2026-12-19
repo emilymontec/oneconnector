@@ -7,10 +7,9 @@ adaptadores — la atomicidad real de sus lotes y transacciones.
 
 import pytest
 
-from universal_db.adapters.memoria_adapter import AdaptadorMemoria
-from universal_db.exceptions import ErrorDeConsulta
-
-from contrato_adaptador import ContratoAdaptador
+from oneconnector.adapters.memoria_adapter import AdaptadorMemoria
+from oneconnector.exceptions import ErrorDeConsulta
+from tests.contrato_adaptador import ContratoAdaptador
 
 
 class TestAdaptadorMemoria(ContratoAdaptador):
@@ -48,10 +47,9 @@ def test_actualizar_muchos_es_atomico_de_verdad(adaptador):
 
 def test_transaccion_deshace_todo_si_algo_falla(adaptador):
     id_creado = adaptador.insertar("cuentas", {"saldo": 1000})
-    with pytest.raises(RuntimeError):
-        with adaptador.transaccion() as tx:
-            tx.actualizar("cuentas", {"id": id_creado}, {"saldo": 500})
-            raise RuntimeError("fallo a mitad de la transacción")
+    with pytest.raises(RuntimeError), adaptador.transaccion() as tx:
+        tx.actualizar("cuentas", {"id": id_creado}, {"saldo": 500})
+        raise RuntimeError("fallo a mitad de la transacción")
     assert adaptador.buscar("cuentas", {"id": id_creado})[0]["saldo"] == 1000
 
 

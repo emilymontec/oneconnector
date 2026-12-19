@@ -5,9 +5,9 @@ efímero (testcontainers).
 
 import pytest
 
-from universal_db.adapters.mongo_adapter import AdaptadorMongo
-from universal_db.consulta import Consulta
-from universal_db.exceptions import ErrorDeConexion
+from oneconnector.adapters.mongo_adapter import AdaptadorMongo
+from oneconnector.consulta import Consulta
+from oneconnector.exceptions import ErrorDeConexion
 
 from .conftest import requiere_docker
 

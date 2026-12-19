@@ -3,11 +3,11 @@
 import json
 import logging
 
-from universal_db.auditoria import registrar_escritura
+from oneconnector.auditoria import registrar_escritura
 
 
 def test_registra_quien_que_cuando(caplog):
-    with caplog.at_level(logging.INFO, logger="universal_db.auditoria"):
+    with caplog.at_level(logging.INFO, logger="oneconnector.auditoria"):
         registrar_escritura(
             cliente_id="app_movil",
             operacion="insertar",
@@ -18,7 +18,6 @@ def test_registra_quien_que_cuando(caplog):
         )
 
     assert len(caplog.records) == 1
-    mensaje = caplog.records[0].message if hasattr(caplog.records[0], "message") else caplog.records[0].msg
     # El mensaje es "auditoria <json>"; se parsea la parte JSON.
     cuerpo = caplog.records[0].getMessage().split(" ", 1)[1]
     entrada = json.loads(cuerpo)
@@ -33,7 +32,7 @@ def test_registra_quien_que_cuando(caplog):
 
 
 def test_redacta_campos_sensibles_en_el_log(caplog):
-    with caplog.at_level(logging.INFO, logger="universal_db.auditoria"):
+    with caplog.at_level(logging.INFO, logger="oneconnector.auditoria"):
         registrar_escritura(
             cliente_id="app",
             operacion="insertar",
@@ -49,7 +48,7 @@ def test_redacta_campos_sensibles_en_el_log(caplog):
 
 
 def test_filtro_y_datos_opcionales(caplog):
-    with caplog.at_level(logging.INFO, logger="universal_db.auditoria"):
+    with caplog.at_level(logging.INFO, logger="oneconnector.auditoria"):
         registrar_escritura(cliente_id="app", operacion="eliminar", base="ventas", tabla="pedidos")
 
     cuerpo = caplog.records[0].getMessage().split(" ", 1)[1]

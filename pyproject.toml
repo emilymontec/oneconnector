@@ -1,3 +1,89 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "oneconnector"
+version = "1.0.2"
+description = "OneConnector: una sola interfaz para hablar con SQL, MongoDB, Firebase, Redis, DynamoDB, Elasticsearch, Cassandra y memoria."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Emily Marcela Monterrosa Castro" }]
+keywords = ["database", "sql", "nosql", "mongodb", "dynamodb", "elasticsearch", "cassandra", "redis", "firebase", "connector", "orm", "oneconnector"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Database",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+
+# Dependencias que SIEMPRE hacen falta, sin importar qué motor uses:
+# el contrato de Consulta, la configuración YAML+.env, esquemas (Fase 6),
+# observabilidad (Fase 7) y reintentos. Cada motor es un "extra" aparte
+# (ver [project.optional-dependencies]) — así, instalar el conector no
+# obliga a instalar el driver de los 7 motores que no vas a usar.
+dependencies = [
+    "PyYAML==6.0.2",
+    "python-dotenv==1.2.2",
+    "pydantic==2.10.3",
+    "tenacity==9.0.0",
+    "prometheus-client==0.21.1",
+    "opentelemetry-api==1.46.2",
+    "opentelemetry-sdk==1.46.2",
+]
+
+[project.scripts]
+# El comando `oneconnector` (Fase 9) — ver src/oneconnector/cli.py.
+# `oc` es un alias corto para quien lo escriba muchas veces al día.
+oneconnector = "oneconnector.cli:main"
+oc = "oneconnector.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/tu-usuario/oneconnector"
+Documentation = "https://tu-usuario.github.io/oneconnector/"
+"Guía para agregar un adaptador" = "https://github.com/tu-usuario/oneconnector/blob/main/docs/nuevo_adaptador.md"
+
+[project.optional-dependencies]
+postgresql = ["SQLAlchemy==2.0.36", "psycopg2-binary==2.9.10"]
+mysql = ["SQLAlchemy==2.0.36", "PyMySQL==1.1.1"]
+sqlite = ["SQLAlchemy==2.0.36"]  # el driver de SQLite ya viene con la stdlib de Python
+mongodb = ["pymongo==4.18.3"]
+firebase = ["firebase-admin==6.6.0"]
+redis = ["redis==5.2.1"]
+dynamodb = ["boto3==1.35.74"]
+elasticsearch = ["elasticsearch==8.16.0"]  # misma librería sirve para OpenSearch
+cassandra = ["cassandra-driver==3.29.2"]
+# Para exponer el conector como servicio HTTP (api/main.py) con todas las
+# capacidades de observabilidad de la Fase 7 ya conectadas:
+api = [
+    "fastapi==0.168.3",
+    "starlette==1.10.0",
+    "uvicorn==0.34.0",
+    "opentelemetry-exporter-otlp-proto-http==1.46.2",
+    "opentelemetry-instrumentation-fastapi==0.67b2",
+]
+# Para versionar esquemas SQL con Alembic (Fase 6):
+migraciones = ["alembic==1.14.0"]
+# Para construir el sitio de documentación localmente (Fase 9, ver mkdocs.yml):
+docs = ["mkdocs==1.6.1", "mkdocs-material==9.7.7", "pymdown-extensions==11.0.1"]
+# Instala TODOS los motores + la API + migraciones de una sola vez —
+# cómodo para desarrollo local, no recomendado para una imagen de
+# producción (que normalmente solo necesita 1-2 motores reales).
+todos = [
+    "oneconnector[postgresql,mysql,mongodb,firebase,redis,dynamodb,elasticsearch,cassandra,api,migraciones]",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+oneconnector = ["py.typed"]
+
 [tool.ruff]
 line-length = 110
 target-version = "py311"
@@ -6,6 +92,11 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 ignore = ["E501"]  # el formateador de ruff ya se encarga del largo de línea
+
+[tool.ruff.lint.per-file-ignores]
+# FastAPI usa Depends(...) como valor por defecto a propósito (así resuelve
+# la inyección de dependencias); no es el antipatrón genérico que B008 busca.
+"api/*.py" = ["B008"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -22,6 +113,25 @@ no_implicit_optional = true
 disallow_untyped_defs = false
 check_untyped_defs = true
 
+[[tool.mypy.overrides]]
+# "deprecated" (una dependencia transitiva de opentelemetry) usa sintaxis de
+# Python 3.12 en su propio código fuente; con follow_imports="skip" mypy la
+# trata como Any sin intentar parsear ese archivo, en vez de fallar con un
+# error de sintaxis al revisar un paquete externo que no es nuestro.
+module = "deprecated.*"
+follow_imports = "skip"
+
+[[tool.mypy.overrides]]
+# "bson.binary" (de pymongo, vía mongo_adapter.py) hace `import numpy`
+# bajo TYPE_CHECKING para su soporte opcional de vectores — este proyecto
+# no usa esa función ni depende de numpy, pero el archivo .pyi de numpy
+# instalado usa sintaxis de Python 3.12 que rompe el parseo con
+# python_version="3.11". Se excluye el módulo que trae ese import, no
+# numpy directamente (un override sobre "numpy.*" no evita que mypy lo
+# parsee cuando llega por esta vía).
+module = "bson.binary"
+follow_imports = "skip"
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
@@ -31,7 +141,7 @@ markers = [
 addopts = "-ra"
 
 [tool.coverage.run]
-source = ["src/universal_db"]
+source = ["src/oneconnector"]
 branch = true
 
 [tool.coverage.report]

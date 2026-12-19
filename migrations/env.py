@@ -8,7 +8,7 @@ real para generar migraciones): se lee la base indicada con `-x base=...`
 `url` (ya resuelta contra `.env`, igual que el resto del conector) y su
 bloque `esquemas` (si lo tiene), y se convierten esos modelos de
 Pydantic a un `MetaData` de SQLAlchemy con
-`universal_db.esquema.metadata_desde_esquemas()`. Así el esquema que
+`oneconnector.esquema.metadata_desde_esquemas()`. Así el esquema que
 Alembic usa para comparar es EXACTAMENTE el mismo que valida
 `insertar`/`actualizar` en tiempo de ejecución — no hay dos fuentes de
 verdad que puedan desincronizarse entre sí.
@@ -32,18 +32,16 @@ from sqlalchemy import engine_from_config, pool
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from universal_db.config import cargar_configuracion  # noqa: E402
-from universal_db.esquema import metadata_desde_esquemas  # noqa: E402
-from universal_db.factory import FabricaAdaptadores  # noqa: E402
+from oneconnector.config import cargar_configuracion  # noqa: E402
+from oneconnector.esquema import metadata_desde_esquemas  # noqa: E402
+from oneconnector.factory import FabricaAdaptadores  # noqa: E402
 
 config = context.config
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-nombre_base = context.get_x_argument(as_dictionary=True).get(
-    "base", os.environ.get("ALEMBIC_BASE", "ventas")
-)
+nombre_base = context.get_x_argument(as_dictionary=True).get("base", os.environ.get("ALEMBIC_BASE", "ventas"))
 
 configuracion_bases = cargar_configuracion(
     ruta_yaml=os.environ.get("RUTA_CONFIG_YAML", "config/databases.yaml"),

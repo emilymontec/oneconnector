@@ -10,9 +10,9 @@ fallar con un error oscuro del driver.
 import pytest
 import sqlalchemy
 
-from universal_db.adapters.sql_adapter import AdaptadorSQL
-from universal_db.consulta import Consulta
-from universal_db.exceptions import ErrorDeSeguridad
+from oneconnector.adapters.sql_adapter import AdaptadorSQL
+from oneconnector.consulta import Consulta
+from oneconnector.exceptions import ErrorDeSeguridad
 
 
 @pytest.fixture

@@ -5,7 +5,7 @@ real (testcontainers), usando la suite de contrato (Fase 8).
 
 import pytest
 
-from universal_db.adapters.cassandra_adapter import AdaptadorCassandra
+from oneconnector.adapters.cassandra_adapter import AdaptadorCassandra
 
 from ..contrato_adaptador import ContratoAdaptador
 from .conftest import requiere_docker
@@ -30,8 +30,8 @@ def keyspace_y_tabla_creados(cassandra_contact_points):
     )
     sesion.execute(
         f'CREATE TABLE IF NOT EXISTS {_KEYSPACE}."{_TABLA}" ('
-        f'id text PRIMARY KEY, marca text, valor int, n int, estado text, '
-        f'pais text, texto text, secreto text, publico text)'
+        f"id text PRIMARY KEY, marca text, valor int, n int, estado text, "
+        f"pais text, texto text, secreto text, publico text)"
     )
     cluster.shutdown()
     return contact_points, puerto
@@ -45,16 +45,14 @@ class TestAdaptadorCassandra(ContratoAdaptador):
     @pytest.fixture
     def adaptador(self, keyspace_y_tabla_creados):
         contact_points, puerto = keyspace_y_tabla_creados
-        adaptador = AdaptadorCassandra(
-            puntos_contacto=contact_points, keyspace=_KEYSPACE, puerto=puerto
-        )
+        adaptador = AdaptadorCassandra(puntos_contacto=contact_points, keyspace=_KEYSPACE, puerto=puerto)
         yield adaptador
         adaptador.cerrar()
 
 
 def test_insertar_rechaza_id_duplicado_con_lwt(keyspace_y_tabla_creados):
     """Prueba propia: el IF NOT EXISTS (LWT) de insertar() detecta duplicados."""
-    from universal_db.exceptions import ErrorDeConsulta
+    from oneconnector.exceptions import ErrorDeConsulta
 
     contact_points, puerto = keyspace_y_tabla_creados
     adaptador = AdaptadorCassandra(puntos_contacto=contact_points, keyspace=_KEYSPACE, puerto=puerto)

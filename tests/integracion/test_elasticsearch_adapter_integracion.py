@@ -6,8 +6,8 @@ Elasticsearch real (testcontainers), usando la suite de contrato
 
 import pytest
 
-from universal_db.adapters.elasticsearch_adapter import AdaptadorElasticsearch
-from universal_db.consulta import Consulta
+from oneconnector.adapters.elasticsearch_adapter import AdaptadorElasticsearch
+from oneconnector.consulta import Consulta
 
 from ..contrato_adaptador import ContratoAdaptador
 from .conftest import requiere_docker
@@ -28,9 +28,7 @@ def test_contiene_es_busqueda_de_texto_completo_real(elasticsearch_url):
     """Prueba propia: 'contiene' encuentra por palabras, no solo por subcadena literal."""
     adaptador = AdaptadorElasticsearch(url_conexion=elasticsearch_url, prefijo_indice="pruebas_texto_")
     try:
-        adaptador.insertar(
-            "articulos", {"titulo": "Cómo migrar una base de datos sin tiempo de inactividad"}
-        )
+        adaptador.insertar("articulos", {"titulo": "Cómo migrar una base de datos sin tiempo de inactividad"})
         adaptador.insertar("articulos", {"titulo": "Receta de pan de queso"})
 
         encontrados = adaptador.buscar("articulos", Consulta().contiene("titulo", "migrar base datos"))

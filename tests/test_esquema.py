@@ -8,10 +8,10 @@ antes de que el adaptador real vea el dato).
 import pytest
 from pydantic import BaseModel
 
-from universal_db.base_adapter import AdaptadorBase, ResultadoUpsert
-from universal_db.consulta import Operador
-from universal_db.esquema import AdaptadorConEsquema
-from universal_db.exceptions import ErrorDeValidacion
+from oneconnector.base_adapter import AdaptadorBase, ResultadoUpsert
+from oneconnector.consulta import Operador
+from oneconnector.esquema import AdaptadorConEsquema
+from oneconnector.exceptions import ErrorDeValidacion
 
 
 class Pedido(BaseModel):

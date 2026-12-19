@@ -7,3 +7,16 @@ credenciales/
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Empaquetado (Fase 9)
+dist/
+build/
+*.egg-info/
+
+# Sitio de documentación construido (Fase 9) — se publica desde CI, no se versiona
+site/
+_site/
+.mypy_cache/
+.ruff_cache/
+coverage.xml
+.coverage

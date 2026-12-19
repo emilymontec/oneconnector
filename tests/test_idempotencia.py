@@ -1,8 +1,10 @@
 """Pruebas de `AdaptadorConIdempotencia` (Fase 5)."""
 
-from universal_db.base_adapter import AdaptadorBase, ResultadoUpsert
-from universal_db.consulta import Operador
-from universal_db.idempotencia import AdaptadorConIdempotencia
+import json
+
+from oneconnector.base_adapter import AdaptadorBase, ResultadoUpsert
+from oneconnector.consulta import Operador
+from oneconnector.idempotencia import AdaptadorConIdempotencia
 
 
 class AdaptadorMemoria(AdaptadorBase):
@@ -54,6 +56,24 @@ class AlmacenMemoria:
         self.datos[clave] = valor
 
 
+class AlmacenMemoriaConJSON:
+    """Como `AlmacenMemoria`, pero pasa por JSON igual que `CacheRedis`
+    de verdad (`json.dumps(valor, default=str)` / `json.loads(crudo)`).
+    `AlmacenMemoria` guarda el objeto Python tal cual, así que no
+    hubiera detectado el bug de `upsert()` perdiendo el tipo
+    `ResultadoUpsert` al volver de un almacén que sí serializa."""
+
+    def __init__(self):
+        self.datos: dict[str, str] = {}
+
+    def obtener(self, clave):
+        crudo = self.datos.get(clave)
+        return None if crudo is None else json.loads(crudo)
+
+    def guardar(self, clave, valor):
+        self.datos[clave] = json.dumps(valor, default=str)
+
+
 def _envuelto():
     real = AdaptadorMemoria()
     envuelto = AdaptadorConIdempotencia(real, AlmacenMemoria())
@@ -97,6 +117,21 @@ def test_funciona_para_upsert():
     r2 = envuelto.upsert("pedidos", {"codigo": "x"}, {"n": 1}, clave_idempotencia="up-1")
     assert r1 == r2
     assert real.llamadas_upsert == 1
+
+
+def test_upsert_con_almacen_que_serializa_devuelve_resultadoupsert_real():
+    """Con un almacén que de verdad serializa (como CacheRedis), la
+    segunda llamada (la que vuelve del caché) debe seguir siendo un
+    `ResultadoUpsert` de verdad, no el texto de `str(resultado)`."""
+    real = AdaptadorMemoria()
+    envuelto = AdaptadorConIdempotencia(real, AlmacenMemoriaConJSON())
+
+    r1 = envuelto.upsert("pedidos", {"codigo": "x"}, {"n": 1}, clave_idempotencia="up-1")
+    r2 = envuelto.upsert("pedidos", {"codigo": "x"}, {"n": 1}, clave_idempotencia="up-1")
+
+    assert real.llamadas_upsert == 1  # la segunda NI SIQUIERA tocó el adaptador real
+    assert isinstance(r2, ResultadoUpsert)
+    assert r2 == r1 == ResultadoUpsert(operacion="insertar", id=99)
 
 
 def test_hereda_las_capacidades_del_adaptador_envuelto():

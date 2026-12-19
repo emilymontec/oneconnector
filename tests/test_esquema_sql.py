@@ -12,8 +12,8 @@ import pytest
 import sqlalchemy
 from pydantic import BaseModel
 
-from universal_db.adapters.sql_adapter import AdaptadorSQL
-from universal_db.esquema import comparar_esquema_sql, generar_modelo_desde_tabla, metadata_desde_esquemas
+from oneconnector.adapters.sql_adapter import AdaptadorSQL
+from oneconnector.esquema import comparar_esquema_sql, generar_modelo_desde_tabla, metadata_desde_esquemas
 
 
 @pytest.fixture

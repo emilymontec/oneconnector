@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from universal_db.rate_limit import LimitadorPeticiones
+from oneconnector.rate_limit import LimitadorPeticiones
 
 
 def test_permite_hasta_el_limite_y_despues_no():
@@ -37,7 +37,7 @@ def test_ventana_se_reinicia_pasado_el_minuto(monkeypatch):
     # según el sistema, así que no se puede hardcodear un valor absoluto
     # como "1000.0": hay que sumarle deltas al valor real del momento).
     tiempo_falso = {"ahora": time.monotonic()}
-    monkeypatch.setattr("universal_db.rate_limit.time.monotonic", lambda: tiempo_falso["ahora"])
+    monkeypatch.setattr("oneconnector.rate_limit.time.monotonic", lambda: tiempo_falso["ahora"])
 
     limitador = LimitadorPeticiones(peticiones_por_minuto=1)
     assert limitador.permitir("app") is True

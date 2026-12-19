@@ -21,9 +21,9 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from universal_db import GestorBases
-from universal_db.exceptions import ErrorConectorDB
-from universal_db.esquema import generar_modelo_desde_tabla
+from oneconnector import GestorBases
+from oneconnector.esquema import generar_modelo_desde_tabla
+from oneconnector.exceptions import ErrorConectorDB
 
 
 def _adaptador_real(adaptador):
@@ -34,10 +34,16 @@ def _adaptador_real(adaptador):
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--base", required=True, help="Nombre de la base tal como está en config/databases.yaml")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "--base", required=True, help="Nombre de la base tal como está en config/databases.yaml"
+    )
     parser.add_argument("--tabla", required=True, help="Nombre de la tabla a inspeccionar")
-    parser.add_argument("--clase", default=None, help="Nombre de la clase generada (por defecto, se deriva de --tabla)")
+    parser.add_argument(
+        "--clase", default=None, help="Nombre de la clase generada (por defecto, se deriva de --tabla)"
+    )
     parser.add_argument("--config", default="config/databases.yaml", help="Ruta al YAML de configuración")
     parser.add_argument("--env", default=".env", help="Ruta al archivo .env")
     argumentos = parser.parse_args()
