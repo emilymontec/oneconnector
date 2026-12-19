@@ -58,7 +58,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from elasticsearch import Elasticsearch
+from elasticsearch import Elasticsearch, NotFoundError
 from elasticsearch.helpers import bulk
 
 from ..base_adapter import AdaptadorBase
@@ -151,7 +151,10 @@ class AdaptadorElasticsearch(AdaptadorBase):
         if consulta.proyeccion:
             cuerpo["_source"] = list(set(consulta.proyeccion) | {"id"})
 
-        respuesta = self.cliente.search(index=self._indice(tabla_o_coleccion), body=cuerpo)
+        try:
+            respuesta = self.cliente.search(index=self._indice(tabla_o_coleccion), body=cuerpo)
+        except NotFoundError:
+            return []
         resultado = []
         for hit in respuesta["hits"]["hits"]:
             documento = dict(hit["_source"])

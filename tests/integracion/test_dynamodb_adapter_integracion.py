@@ -14,12 +14,13 @@ from .conftest import requiere_docker
 pytestmark = [pytest.mark.integracion, requiere_docker]
 
 _NOMBRE_TABLA = "contrato_pruebas"
+_CREDENCIAL_LOCAL = "local"
 
 
 @pytest.fixture(autouse=True)
 def credenciales_emulador_dynamodb(monkeypatch):
-    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "local")
-    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "local")
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", _CREDENCIAL_LOCAL)
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", _CREDENCIAL_LOCAL)
     monkeypatch.delenv("AWS_SESSION_TOKEN", raising=False)
 
 
@@ -30,8 +31,8 @@ def tabla_creada(dynamodb_local_url):
         "dynamodb",
         region_name="us-east-1",
         endpoint_url=dynamodb_local_url,
-        aws_access_key_id="falso",
-        aws_secret_access_key="falso",
+        aws_access_key_id=_CREDENCIAL_LOCAL,
+        aws_secret_access_key=_CREDENCIAL_LOCAL,
     )
     cliente.create_table(
         TableName=_NOMBRE_TABLA,
