@@ -45,8 +45,6 @@ oc = "oneconnector.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/tu-usuario/oneconnector"
-Documentation = "https://tu-usuario.github.io/oneconnector/"
-"Guía para agregar un adaptador" = "https://github.com/tu-usuario/oneconnector/blob/main/docs/nuevo_adaptador.md"
 
 [project.optional-dependencies]
 postgresql = ["SQLAlchemy==2.0.36", "psycopg2-binary==2.9.10"]
@@ -69,8 +67,6 @@ api = [
 ]
 # Para versionar esquemas SQL con Alembic (Fase 6):
 migraciones = ["alembic==1.14.0"]
-# Para construir el sitio de documentación localmente (Fase 9, ver mkdocs.yml):
-docs = ["mkdocs==1.6.1", "mkdocs-material==9.7.7", "pymdown-extensions==11.0.1"]
 # Instala TODOS los motores + la API + migraciones de una sola vez —
 # cómodo para desarrollo local, no recomendado para una imagen de
 # producción (que normalmente solo necesita 1-2 motores reales).

@@ -18,9 +18,7 @@ oneconnector listar
 Ver [`GUIA.md`](GUIA.md) para el recorrido paso a paso (instalación,
 configuración, primer uso y despliegue en producción); este README es
 la referencia completa de cada pieza. Ver también
-[`CHANGELOG.md`](CHANGELOG.md) para el historial de versiones y
-[`docs/`](docs/) para la documentación publicada con MkDocs (Fase 9,
-sección 16).
+[`CHANGELOG.md`](CHANGELOG.md) para el historial de versiones.
 
 ## 1. Arquitectura
 
@@ -71,9 +69,10 @@ cuántas capas hay detrás ni qué motor real responde.
 | `elasticsearch`, `opensearch` | Elasticsearch / OpenSearch (búsqueda de texto completo) | `AdaptadorElasticsearch` (Fase 8) |
 | `cassandra`                 | Apache Cassandra (escritura masiva) | `AdaptadorCassandra` (Fase 8) |
 
-¿Quieres agregar un motor que no está en la lista? Ver
-`docs/nuevo_adaptador.md` — el criterio de éxito de la Fase 8 es que
-sea un solo archivo nuevo más un par de líneas en `factory.py`.
+¿Quieres agregar un motor que no está en la lista? Implementa el contrato
+de `AdaptadorBase` en `src/oneconnector/adapters/` y regístralo en
+`factory.py`; el criterio de éxito de la Fase 8 es que sea un solo
+archivo nuevo más un par de líneas en `factory.py`.
 
 ## 3. Instalación
 
@@ -1028,13 +1027,11 @@ Cassandra en `tests/integracion/` la corren contra motores reales.
 
 ### Agregar un motor nuevo
 
-Ver `docs/nuevo_adaptador.md` (guía paso a paso) y
-`docs/plantilla_adaptador.py` (plantilla para copiar). El criterio de
-éxito de la Fase 8: un solo archivo nuevo en
+El criterio de éxito de la Fase 8 es un solo archivo nuevo en
 `src/oneconnector/adapters/`, un par de líneas en `factory.py`, y un
 archivo de pruebas que herede `ContratoAdaptador`.
 
-## 16. Fase 9: paquete, CLI, documentación y demo
+## 16. Fase 9: paquete, CLI y demo
 
 **Objetivo del roadmap:** que otra persona pueda usar el conector en minutos.
 
@@ -1052,7 +1049,7 @@ archivo de pruebas que herede `ContratoAdaptador`.
 
 - **Paquete publicable en PyPI** (`pip install oneconnector`): `pyproject.toml` ya
   declara nombre, versión semántica, clasificadores, extras por motor
-  (sección 3) y metadatos (`Homepage`, `Documentation`). La publicación en sí
+  (sección 3) y metadatos (`Homepage`). La publicación en sí
   se dispara con un tag `vX.Y.Z` vía `.github/workflows/publish.yml`
   (usa [*trusted publishing*](https://docs.pypi.org/trusted-publishers/) de
   PyPI — no se guarda ningún token de PyPI en el repositorio; hay que
@@ -1063,15 +1060,6 @@ archivo de pruebas que herede `ContratoAdaptador`.
   declarado en `[tool.setuptools.package-data]`, así que los editores
   dan autocompletado y `mypy` en proyectos que usen OneConnector como
   dependencia puede revisar los tipos de verdad (no solo `Any`).
-
-- **Documentación con MkDocs, publicada en GitHub Pages**: `mkdocs.yml`
-  en la raíz arma el sitio a partir de `docs/`; `.github/workflows/docs.yml`
-  lo publica en GitHub Pages en cada push a `main`. Para verlo en local:
-
-  ```bash
-  pip install oneconnector[docs]
-  mkdocs serve
-  ```
 
 - **Demo ejecutable con un solo comando**: `examples/demo/` levanta
   Postgres (pedidos), Mongo (eventos) y Redis (carrito) con Docker
@@ -1122,10 +1110,9 @@ las operaciones de escritura, esquemas por tabla con Pydantic
 Grafana, trazas con OpenTelemetry, `request_id` en los logs,
 `/salud/viva`+`/salud/lista` (liveness/readiness), los adaptadores de
 DynamoDB/Elasticsearch/Cassandra/Memoria, y la suite de pruebas de
-contrato (`tests/contrato_adaptador.py`) con su guía para escribir
-adaptadores nuevos (`docs/nuevo_adaptador.md`), el comando `oneconnector`/`oc`,
-el paquete listo para PyPI, el sitio de documentación con MkDocs y la
-demo de `examples/demo/`. Lo que queda abajo son detalles puntuales
+contrato (`tests/contrato_adaptador.py`), el comando `oneconnector`/`oc`,
+el paquete listo para PyPI y la demo de `examples/demo/`. Lo que queda
+abajo son detalles puntuales
 dentro de las fases ya hechas, no fases enteras pendientes:
 
 - **JWT como alternativa a API key**: el roadmap pedía "API key o JWT"; se implementó API key (ver sección 14). JWT queda como extensión posible, acotada a `ControlAcceso.autenticar()`.
@@ -1153,8 +1140,7 @@ dentro de las fases ya hechas, no fases enteras pendientes:
 oneconnector/
 ├── README.md
 ├── CHANGELOG.md                 # versionado semántico (Fase 9)
-├── mkdocs.yml                   # sitio de documentación (Fase 9)
-├── Makefile                     # `make demo`, `make docs`, `make test` (Fase 9)
+├── Makefile                     # `make demo`, `make test`, `make lint`
 ├── requirements.txt
 ├── requirements-dev.txt
 ├── pyproject.toml              # config de ruff, mypy, pytest, cobertura y empaquetado (Fase 9)
@@ -1169,20 +1155,12 @@ oneconnector/
 │   └── versions/
 ├── scripts/
 │   └── generar_esquema.py       # comando de introspección: tabla SQL -> modelo Pydantic (Fase 6)
-├── docs/
-│   ├── index.md                 # portada del sitio MkDocs (Fase 9)
-│   ├── instalacion.md           # Fase 9
-│   ├── guia_rapida.md           # Fase 9
-│   ├── cli.md                   # Fase 9
-│   ├── nuevo_adaptador.md       # guía paso a paso para escribir un adaptador nuevo (Fase 8)
-│   └── plantilla_adaptador.py   # plantilla para copiar (Fase 8)
 ├── grafana/
 │   ├── dashboard-ejemplo.json    # dashboard de ejemplo: consultas/seg, latencia p95, errores (Fase 7)
 │   └── prometheus-scrape-ejemplo.yml
 ├── .github/
 │   └── workflows/
 │       ├── ci.yml                # lint + pruebas unitarias + pruebas de integración
-│       ├── docs.yml              # publica el sitio MkDocs en GitHub Pages (Fase 9)
 │       └── publish.yml           # publica en PyPI al crear un tag vX.Y.Z (Fase 9)
 ├── api/
 │   └── main.py

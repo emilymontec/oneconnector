@@ -21,9 +21,6 @@ pre-commit==4.0.1
 bandit==1.8.0
 pip-audit==2.7.3
 
-# Empaquetado y documentación (Fase 9)
+# Empaquetado
 build==1.2.2.post1
 twine==6.0.1
-mkdocs==1.6.1
-mkdocs-material==9.7.7
-pymdown-extensions==11.0.1  # mkdocs-material no fuerza esta versión por sí solo; se fija por CVEs en versiones previas
