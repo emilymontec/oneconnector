@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneConnector — Deploy &amp; security</title>
+<meta name="description" content="Deploy OneConnector as a library or HTTP service, security checklist, and development workflow.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="index.html">ONE<span>CONNECTOR</span></a>
+    <nav class="nav">
+      <a href="index.html">Overview</a>
+      <a href="databases.html">Databases</a>
+      <a href="queries.html">Queries</a>
+      <a href="cli-api.html">CLI &amp; API</a>
+      <a class="active" href="deploy.html">Deploy</a>
+    </nav>
+    <a class="lang-switch" href="../es/deploy.html">Español</a>
+  </div>
+</header>
+
+<main>
+  <h1>Deploy &amp; security</h1>
+  <p class="lead">The repository includes a full step-by-step guide in <a href="https://github.com/emilymontec/oneconnector/blob/main/GUIA.md">GUIA.md</a> (Spanish): installation, configuration, first use, deployment with Docker Compose or systemd + uvicorn, secrets and troubleshooting.</p>
+
+  <h2>Two ways to deploy</h2>
+  <div class="cards-2">
+    <div class="card">
+      <h3>📚 Embedded library</h3>
+      <p>If your app imports <code>oneconnector</code> directly, deploy it with your app. Install the package extras and provide <code>config/databases.yaml</code> plus environment variables from your platform's secret manager — never baked into the image.</p>
+    </div>
+    <div class="card">
+      <h3>🌐 HTTP service</h3>
+      <p>Run <code>api/main.py</code> with uvicorn. Use the included <code>docker-compose.yml</code> as a starting point or a systemd unit, and put a reverse proxy in front for TLS. Configure <code>config/clientes.yaml</code> and <code>API_KEY_*</code> variables.</p>
+    </div>
+  </div>
+
+  <h2>Security checklist before production</h2>
+  <ul>
+    <li>One client per real API consumer in <code>config/clientes.yaml</code>, with permissions limited to the databases, tables and operations it actually needs — never <code>"*"</code> for convenience.</li>
+    <li>Long random API keys (<code>python3 -c "import secrets; print(secrets.token_urlsafe(32))"</code>).</li>
+    <li><code>campos_sensibles</code> declared for any database storing passwords or tokens; redaction applies to responses, audit output and transactions.</li>
+    <li><code>RATE_LIMIT_POR_MINUTO</code> tuned for real traffic, not the development default.</li>
+    <li>No <code>databases.yaml</code>, <code>clientes.yaml</code> or <code>.env</code> committed to Git — only <code>.example</code> templates are versioned.</li>
+    <li>HTTPS enforced by the reverse proxy in front of the API.</li>
+    <li><code>bandit -r src/oneconnector api -ll</code> and <code>pip-audit -r requirements.txt</code> passing before deploys and after dependency updates.</li>
+    <li>Least-privilege database accounts and encrypted transport where supported.</li>
+  </ul>
+
+  <h2>Health checks and observability</h2>
+  <p>Point your orchestrator's liveness probe at <code>/salud/viva</code> and readiness probe at <code>/salud/lista</code>. Scrape <code>/metricas</code> with Prometheus and export traces via <code>OTEL_EXPORTER_OTLP_ENDPOINT</code>. Logs carry a <code>request_id</code> matching the <code>X-Request-ID</code> response header.</p>
+
+  <h2>Development</h2>
+  <pre><code>git clone https://github.com/emilymontec/oneconnector.git
+cd oneconnector
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+
+pytest tests --ignore=tests/integracion
+ruff check src tests api scripts migrations benchmarks
+ruff format --check src tests api scripts migrations benchmarks
+mypy src/oneconnector
+
+# Integration tests need Docker (ephemeral real databases)
+pytest tests/integracion -m integracion -v</code></pre>
+  <p>GitHub Actions runs lint, type checks, security analysis, unit tests and integration tests; a coverage job combines unit and integration data before enforcing the 80% minimum. <code>make test</code>, <code>make lint</code> and <code>make demo</code> provide shortcuts.</p>
+
+  <h2>Project links</h2>
+  <ul>
+    <li><a href="https://github.com/emilymontec/oneconnector/blob/main/GUIA.md">GUIA.md — step-by-step guide (Spanish)</a></li>
+    <li><a href="https://github.com/emilymontec/oneconnector/blob/main/CHANGELOG.md">Changelog</a></li>
+    <li><a href="https://github.com/emilymontec/oneconnector/blob/main/roadmap.md">Roadmap and phase history</a></li>
+    <li><a href="https://pypi.org/project/oneconnector/">PyPI package</a></li>
+    <li><a href="https://github.com/emilymontec/oneconnector/issues">Issues and feature requests</a></li>
+  </ul>
+</main>
+
+<footer class="site-footer">
+  <div><strong>One contract. Multiple database engines.</strong></div>
+  <div class="links">
+    <a href="index.html">Overview</a>
+    <a href="cli-api.html">CLI &amp; API</a>
+    <a href="https://github.com/emilymontec/oneconnector">GitHub</a>
+  </div>
+</footer>
+</body>
+</html>

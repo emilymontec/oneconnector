@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneConnector — Queries &amp; consistency</title>
+<meta name="description" content="Query object, pagination, batch writes, transactions vs Saga, and optional capabilities.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="index.html">ONE<span>CONNECTOR</span></a>
+    <nav class="nav">
+      <a href="index.html">Overview</a>
+      <a href="databases.html">Databases</a>
+      <a class="active" href="queries.html">Queries</a>
+      <a href="cli-api.html">CLI &amp; API</a>
+      <a href="deploy.html">Deploy</a>
+    </nav>
+    <a class="lang-switch" href="../es/queries.html">Español</a>
+  </div>
+</header>
+
+<main>
+  <h1>Queries &amp; consistency</h1>
+  <p class="lead">A plain dictionary means equality filters. Use <code>Consulta</code> for richer queries.</p>
+
+  <h2>Query object</h2>
+  <pre><code>from oneconnector.consulta import Consulta
+
+query = (
+    Consulta()
+    .mayor_que("total", 50)
+    .ordenar("total", "desc")
+    .paginar(limite=20)
+    .seleccionar("id", "total", "status")
+)
+
+orders = manager.obtener("sales").buscar("orders", query)</code></pre>
+  <p>Supported operators: equality, inequality, greater/less-than, membership, contains, ordering, pagination, cursors and projections. Support varies by engine; when an adapter cannot honor a requested operator, it raises a clear error rather than silently changing the query.</p>
+
+  <h2>Pagination and streaming</h2>
+  <p><code>buscar()</code> returns at most 100 records by default. Set an explicit limit, or use <code>Consulta().todos()</code> when you intentionally need all matching records. For incremental processing, use <code>iterar()</code>:</p>
+  <pre><code>for order in manager.obtener("sales").iterar("orders", tamano_lote=500):
+    process(order)</code></pre>
+
+  <h2>Batch writes</h2>
+  <pre><code>sales = manager.obtener("sales")
+
+ids = sales.insertar_muchos("orders", [
+    {"customer": "Ana", "total": 120},
+    {"customer": "Luis", "total": 80},
+])
+
+sales.actualizar_muchos("orders", [
+    ({"id": ids[0]}, {"status": "paid"}),
+    ({"id": ids[1]}, {"status": "pending"}),
+])
+
+sales.upsert("orders", {"id": ids[0]}, {"status": "shipped"})</code></pre>
+  <div class="callout">Batch atomicity is engine-specific. SQL, in-memory and some other adapters provide atomic batches; others use bulk or sequential operations with different guarantees.</div>
+
+  <h2>Real transactions vs. Saga</h2>
+  <table>
+    <thead><tr><th>Need</th><th>Tool</th><th>Guarantee</th></tr></thead>
+    <tbody>
+      <tr><td>Several operations on the <strong>same engine</strong></td><td><code>with gestor.transaccion("sales") as tx:</code></td><td>Real database rollback; nothing is half-written.</td></tr>
+      <tr><td>Sequence of operations <strong>across engines</strong></td><td><code>Saga</code> + <code>Paso</code></td><td>Compensating actions in reverse order; not atomic, but no silently orphaned data.</td></tr>
+    </tbody>
+  </table>
+  <pre><code>with manager.transaccion("sales") as tx:
+    tx.actualizar("accounts", {"id": origin}, {"balance": origin_balance - amount})
+    tx.actualizar("accounts", {"id": target}, {"balance": target_balance + amount})</code></pre>
+  <pre><code>from oneconnector import Paso, Saga
+
+saga = Saga()
+saga.agregar(Paso(
+    nombre="create_order",
+    accion=lambda: manager.obtener("sales").insertar("orders", {"status": "pending"}),
+    compensacion=lambda order_id: manager.obtener("sales").eliminar("orders", {"id": order_id}),
+    reintentos=2,
+    tiempo_max_segundos=5.0,
+))
+saga.agregar(Paso(
+    nombre="log_event",
+    accion=lambda: manager.obtener("logs").insertar("events", {"type": "order_created"}),
+    compensacion=lambda event_id: manager.obtener("logs").eliminar("events", {"id": event_id}),
+))
+
+results = saga.ejecutar()  # raises ErrorDeSaga and undoes completed steps on failure</code></pre>
+  <p>Each Saga step can have its own retry count, backoff and total time budget. <code>gestor.transaccion()</code> is available only where the adapter supports real transactions.</p>
+
+  <h2>Optional capabilities</h2>
+  <table>
+    <thead><tr><th>Capability</th><th>What it provides</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Redis cache</strong></td><td>TTL-based caching for repeated reads; writes invalidate cached table results.</td></tr>
+      <tr><td><strong>Pydantic schemas</strong></td><td>Validate insert and update data before it reaches the database.</td></tr>
+      <tr><td><strong>Sensitive-field redaction</strong></td><td>Mask selected fields in returned records and audit output — including inside transactions.</td></tr>
+      <tr><td><strong>Idempotency</strong></td><td>Reuse a prior write result when a caller retries with the same idempotency key.</td></tr>
+      <tr><td><strong>Observability</strong></td><td>Prometheus metrics and OpenTelemetry tracing around adapter operations.</td></tr>
+      <tr><td><strong>Retries</strong></td><td>Automatic retry policies for transient failures on supported adapters.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Schemas, validation and migrations</h2>
+  <p>Define a Pydantic model per table or collection and point to it from <code>config/databases.yaml</code> (<code>pedidos: "myapp.schemas:Pedido"</code>). Data is validated before <code>insertar()</code>/<code>actualizar()</code> touches the database, and errors name the offending field. <code>comparar_esquema_sql()</code> reports differences between a model and the real table; Alembic is integrated under <code>migrations/</code>; <code>oneconnector generar-esquema</code> introspects an existing SQL table into a Pydantic model.</p>
+</main>
+
+<footer class="site-footer">
+  <div><strong>One contract. Multiple database engines.</strong></div>
+  <div class="links">
+    <a href="index.html">Overview</a>
+    <a href="databases.html">Databases</a>
+    <a href="cli-api.html">CLI &amp; API</a>
+    <a href="https://github.com/emilymontec/oneconnector">GitHub</a>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneConnector — Supported databases</title>
+<meta name="description" content="Supported engines, install extras, configuration and the in-memory adapter.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="index.html">ONE<span>CONNECTOR</span></a>
+    <nav class="nav">
+      <a href="index.html">Overview</a>
+      <a class="active" href="databases.html">Databases</a>
+      <a href="queries.html">Queries</a>
+      <a href="cli-api.html">CLI &amp; API</a>
+      <a href="deploy.html">Deploy</a>
+    </nav>
+    <a class="lang-switch" href="../es/databases.html">Español</a>
+  </div>
+</header>
+
+<main>
+  <h1>Supported databases</h1>
+  <p class="lead">Install only the optional driver extras you need. <code>memoria</code> is included in the base package.</p>
+
+  <table>
+    <thead><tr><th>Configuration type</th><th>Database</th><th>Install extra</th></tr></thead>
+    <tbody>
+      <tr><td><code>postgresql</code></td><td>PostgreSQL</td><td><code>postgresql</code></td></tr>
+      <tr><td><code>mysql</code></td><td>MySQL / MariaDB</td><td><code>mysql</code></td></tr>
+      <tr><td><code>sqlite</code></td><td>SQLite</td><td><code>sqlite</code></td></tr>
+      <tr><td><code>mssql</code>, <code>oracle</code></td><td>SQL Server / Oracle via SQLAlchemy</td><td>SQLAlchemy-compatible driver</td></tr>
+      <tr><td><code>mongodb</code></td><td>MongoDB</td><td><code>mongodb</code></td></tr>
+      <tr><td><code>firebase</code></td><td>Firestore</td><td><code>firebase</code></td></tr>
+      <tr><td><code>redis</code></td><td>Redis</td><td><code>redis</code></td></tr>
+      <tr><td><code>dynamodb</code></td><td>Amazon DynamoDB</td><td><code>dynamodb</code></td></tr>
+      <tr><td><code>elasticsearch</code>, <code>opensearch</code></td><td>Elasticsearch / OpenSearch</td><td><code>elasticsearch</code></td></tr>
+      <tr><td><code>cassandra</code></td><td>Apache Cassandra</td><td><code>cassandra</code></td></tr>
+      <tr><td><code>memoria</code></td><td>In-process Python dictionaries</td><td>Included</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Install extras</h2>
+  <pre><code>python -m pip install "oneconnector[postgresql,mongodb,redis]"
+
+# Additional extras
+python -m pip install "oneconnector[api]"          # FastAPI service dependencies
+python -m pip install "oneconnector[migraciones]"  # Alembic migrations
+python -m pip install "oneconnector[todos]"        # all engines, API, and migrations</code></pre>
+
+  <h2>Configuration</h2>
+  <p>OneConnector separates configuration shape from credentials: <code>config/databases.yaml</code> declares databases and their type (safe to version), while <code>.env</code> holds secrets (never committed). <code>${VAR}</code> placeholders are replaced from the environment.</p>
+  <pre><code>bases_datos:
+  sales:
+    tipo: postgresql
+    url: ${PG_SALES_URL}
+    pool_size: 5
+    campos_sensibles: [password, token_sesion]
+    esquemas:
+      pedidos: "myapp.schemas:Pedido"
+    idempotencia:
+      url: ${REDIS_IDEMPOTENCIA_URL}
+      ttl: 86400
+  logs:
+    tipo: mongodb
+    url: ${MONGO_LOGS_URL}
+    base: logs
+  cache_sesiones:
+    tipo: redis
+    url: ${REDIS_SESIONES_URL}</code></pre>
+  <div class="callout">Some engines require resources to be created before connecting. DynamoDB tables use <code>id</code> as the partition key; Cassandra keyspaces and Elasticsearch indexes are managed outside the adapter. See <code>config/databases.example.yaml</code> and <code>.env.example</code> for the full reference.</div>
+
+  <h2>Try it without a database</h2>
+  <p><code>AdaptadorMemoria</code> needs no server, URL or credentials:</p>
+  <pre><code>from oneconnector import GestorBases
+from oneconnector.adapters.memoria_adapter import AdaptadorMemoria
+
+manager = GestorBases()
+manager.registrar("local", AdaptadorMemoria())
+
+local = manager.obtener("local")
+local.insertar("notes", {"text": "First test"})
+print(local.buscar("notes"))
+manager.cerrar_todas()</code></pre>
+  <p>The in-memory adapter supports the shared query contract and real single-process transactions. Its contents disappear when the process ends; use SQLite or another persistent engine when data must be kept.</p>
+
+  <h2>Extending</h2>
+  <p>Adding a new engine only needs one adapter file that passes the shared contract suite (<code>tests/contrato_adaptador.py</code>); the package ships a template and a step-by-step guide for writing a new adapter.</p>
+</main>
+
+<footer class="site-footer">
+  <div><strong>One contract. Multiple database engines.</strong></div>
+  <div class="links">
+    <a href="index.html">Overview</a>
+    <a href="queries.html">Queries</a>
+    <a href="https://github.com/emilymontec/oneconnector">GitHub</a>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneConnector — Consultas y consistencia</title>
+<meta name="description" content="Objeto de consulta, paginación, escrituras en lote, transacciones vs Saga y capacidades opcionales.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="index.html">ONE<span>CONNECTOR</span></a>
+    <nav class="nav">
+      <a href="index.html">Descripción</a>
+      <a href="databases.html">Bases de datos</a>
+      <a class="active" href="queries.html">Consultas</a>
+      <a href="cli-api.html">CLI y API</a>
+      <a href="deploy.html">Despliegue</a>
+    </nav>
+    <a class="lang-switch" href="../en/queries.html">English</a>
+  </div>
+</header>
+
+<main>
+  <h1>Consultas y consistencia</h1>
+  <p class="lead">Un diccionario simple significa filtros de igualdad. Usa <code>Consulta</code> para consultas más ricas.</p>
+
+  <h2>Objeto de consulta</h2>
+  <pre><code>from oneconnector.consulta import Consulta
+
+consulta = (
+    Consulta()
+    .mayor_que("total", 50)
+    .ordenar("total", "desc")
+    .paginar(limite=20)
+    .seleccionar("id", "total", "status")
+)
+
+pedidos = gestor.obtener("ventas").buscar("pedidos", consulta)</code></pre>
+  <p>Operadores soportados: igualdad, desigualdad, mayor/menor que, pertenencia, contiene, ordenamiento, paginación, cursores y proyecciones. El soporte varía por motor; cuando un adaptador no puede cumplir un operador solicitado, lanza un error claro en vez de cambiar la consulta en silencio.</p>
+
+  <h2>Paginación y procesamiento incremental</h2>
+  <p><code>buscar()</code> devuelve como máximo 100 registros por defecto. Fija un límite explícito o usa <code>Consulta().todos()</code> cuando realmente necesites todos los registros. Para procesar de forma incremental, usa <code>iterar()</code>:</p>
+  <pre><code>for pedido in gestor.obtener("ventas").iterar("pedidos", tamano_lote=500):
+    procesar(pedido)</code></pre>
+
+  <h2>Escrituras en lote</h2>
+  <pre><code>ventas = gestor.obtener("ventas")
+
+ids = ventas.insertar_muchos("pedidos", [
+    {"cliente": "Ana", "total": 120},
+    {"cliente": "Luis", "total": 80},
+])
+
+ventas.actualizar_muchos("pedidos", [
+    ({"id": ids[0]}, {"estado": "pagado"}),
+    ({"id": ids[1]}, {"estado": "pendiente"}),
+])
+
+ventas.upsert("pedidos", {"id": ids[0]}, {"estado": "enviado"})</code></pre>
+  <div class="callout">La atomicidad de los lotes depende del motor. SQL, memoria y algunos otros adaptadores ofrecen lotes atómicos; otros usan operaciones masivas o secuenciales con garantías distintas.</div>
+
+  <h2>Transacción real vs. Saga</h2>
+  <table>
+    <thead><tr><th>Necesidad</th><th>Herramienta</th><th>Garantía</th></tr></thead>
+    <tbody>
+      <tr><td>Varias operaciones en el <strong>mismo motor</strong></td><td><code>with gestor.transaccion("ventas") as tx:</code></td><td>Rollback real del motor; nada queda a medio escribir.</td></tr>
+      <tr><td>Secuencia de operaciones <strong>entre motores</strong></td><td><code>Saga</code> + <code>Paso</code></td><td>Acciones de compensación en orden inverso; no es atómico, pero no deja datos huérfanos en silencio.</td></tr>
+    </tbody>
+  </table>
+  <pre><code>with gestor.transaccion("ventas") as tx:
+    tx.actualizar("cuentas", {"id": origen}, {"saldo": saldo_origen - monto})
+    tx.actualizar("cuentas", {"id": destino}, {"saldo": saldo_destino + monto})</code></pre>
+  <pre><code>from oneconnector import Paso, Saga
+
+saga = Saga()
+saga.agregar(Paso(
+    nombre="crear_pedido",
+    accion=lambda: gestor.obtener("ventas").insertar("pedidos", {"estado": "pendiente"}),
+    compensacion=lambda id_pedido: gestor.obtener("ventas").eliminar("pedidos", {"id": id_pedido}),
+    reintentos=2,
+    tiempo_max_segundos=5.0,
+))
+saga.agregar(Paso(
+    nombre="registrar_evento",
+    accion=lambda: gestor.obtener("logs").insertar("eventos", {"tipo": "pedido_creado"}),
+    compensacion=lambda id_evento: gestor.obtener("logs").eliminar("eventos", {"id": id_evento}),
+))
+
+resultados = saga.ejecutar()  # lanza ErrorDeSaga y deshace los pasos completados si algo falla</code></pre>
+  <p>Cada paso de una Saga puede tener su propio número de reintentos, espera y tiempo máximo total. <code>gestor.transaccion()</code> solo está disponible donde el adaptador soporta transacciones reales.</p>
+
+  <h2>Capacidades opcionales</h2>
+  <table>
+    <thead><tr><th>Capacidad</th><th>Qué aporta</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Caché Redis</strong></td><td>Caché con TTL para lecturas repetidas; las escrituras invalidan los resultados cacheados de la tabla.</td></tr>
+      <tr><td><strong>Esquemas Pydantic</strong></td><td>Valida los datos de inserción y actualización antes de que lleguen a la base.</td></tr>
+      <tr><td><strong>Redacción de campos sensibles</strong></td><td>Oculta campos seleccionados en registros devueltos y en la auditoría — incluso dentro de transacciones.</td></tr>
+      <tr><td><strong>Idempotencia</strong></td><td>Reutiliza el resultado de una escritura previa cuando el cliente reintenta con la misma clave de idempotencia.</td></tr>
+      <tr><td><strong>Observabilidad</strong></td><td>Métricas Prometheus y trazas OpenTelemetry alrededor de las operaciones del adaptador.</td></tr>
+      <tr><td><strong>Reintentos</strong></td><td>Políticas automáticas de reintento ante fallos transitorios en adaptadores compatibles.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Esquemas, validación y migraciones</h2>
+  <p>Define un modelo Pydantic por tabla o colección y apúntalo desde <code>config/databases.yaml</code> (<code>pedidos: "miapp.esquemas:Pedido"</code>). Los datos se validan antes de que <code>insertar()</code>/<code>actualizar()</code> toquen la base, y los errores indican el campo problemático. <code>comparar_esquema_sql()</code> reporta diferencias entre un modelo y la tabla real; Alembic está integrado en <code>migrations/</code>; <code>oneconnector generar-esquema</code> introspecciona una tabla SQL existente a un modelo Pydantic.</p>
+</main>
+
+<footer class="site-footer">
+  <div><strong>Un contrato. Múltiples motores de base de datos.</strong></div>
+  <div class="links">
+    <a href="index.html">Descripción</a>
+    <a href="databases.html">Bases de datos</a>
+    <a href="cli-api.html">CLI y API</a>
+    <a href="https://github.com/emilymontec/oneconnector">GitHub</a>
+  </div>
+</footer>
+</body>
+</html>

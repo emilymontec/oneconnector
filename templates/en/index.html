@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneConnector — Overview</title>
+<meta name="description" content="OneConnector: one Python interface for SQL and NoSQL databases. Overview, features and quickstart.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="index.html">ONE<span>CONNECTOR</span></a>
+    <nav class="nav">
+      <a class="active" href="index.html">Overview</a>
+      <a href="databases.html">Databases</a>
+      <a href="queries.html">Queries</a>
+      <a href="cli-api.html">CLI &amp; API</a>
+      <a href="deploy.html">Deploy</a>
+    </nav>
+    <a class="lang-switch" href="../es/index.html">Español</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>ONECONNECTOR</h1>
+    <p class="tagline"><strong>One Python interface for SQL and NoSQL databases.</strong><br>
+    Switch engines without rewriting the way your application reads and writes data.</p>
+    <div class="buttons">
+      <a class="button primary" href="databases.html">Supported databases</a>
+      <a class="button" href="https://github.com/emilymontec/oneconnector">GitHub</a>
+      <a class="button" href="https://pypi.org/project/oneconnector/">PyPI</a>
+    </div>
+    <div class="pill-row">
+      <span class="pill">11 engines</span>
+      <span class="pill">one query object</span>
+      <span class="pill">transactions &amp; Saga</span>
+      <span class="pill">optional caching, validation, redaction</span>
+      <span class="pill">CLI + FastAPI</span>
+      <span class="pill">Prometheus &amp; OpenTelemetry</span>
+      <span class="pill">MIT · Python 3.11+ · v1.0.2</span>
+    </div>
+  </section>
+
+  <h2>What it is</h2>
+  <p class="lead">OneConnector is a Python library for applications that use more than one database — or may need to change engines over time. It provides consistent CRUD methods, a shared query object, real transactions where an engine supports them, and optional layers for validation, caching, redaction, idempotency, auditing and observability.</p>
+  <p class="lead">It does not hide meaningful differences between databases: unsupported query features are reported with a clear error, and guarantees such as batch atomicity depend on the selected adapter and engine.</p>
+
+  <div class="grid">
+    <div class="card"><h3>🔌 Multiple engines</h3><p>SQL, document, key-value, search, wide-column, Firebase and in-memory adapters behind one interface.</p></div>
+    <div class="card"><h3>🔎 Shared query contract</h3><p>Filters, sorting, pagination, cursors and projections — with honest capability errors when an engine can't comply.</p></div>
+    <div class="card"><h3>🧱 Composable features</h3><p>Caching, Pydantic validation, redaction, idempotency and observability wrappers configured per database.</p></div>
+    <div class="card"><h3>🔁 Consistency tools</h3><p>Batch writes, <code>upsert()</code>, real single-engine transactions and Saga orchestration across engines.</p></div>
+    <div class="card"><h3>🛠️ Ready-to-use tools</h3><p><code>oneconnector</code>/<code>oc</code> CLI, optional FastAPI service, schema introspection, Prometheus/OpenTelemetry hooks.</p></div>
+    <div class="card"><h3>🛡️ Production-minded</h3><p>API keys, per-client permissions, rate limiting, audit logging, identifier validation and security checks in CI.</p></div>
+  </div>
+
+  <h2>Quickstart</h2>
+  <p>Requires Python 3.11+. Install the package plus the driver extra for your engine:</p>
+  <pre><code>python -m pip install "oneconnector[postgresql]"</code></pre>
+  <p>Add a database entry to <code>config/databases.yaml</code> and keep credentials in <code>.env</code>:</p>
+  <pre><code>bases_datos:
+  sales:
+    tipo: postgresql
+    url: ${PG_SALES_URL}</code></pre>
+  <pre><code>PG_SALES_URL=postgresql+psycopg2://user:password@localhost:5432/sales</code></pre>
+  <p>Use the same interface for everyday operations:</p>
+  <pre><code>from oneconnector import GestorBases
+
+manager = GestorBases()
+manager.cargar_desde_config("config/databases.yaml", ".env")
+
+try:
+    sales = manager.obtener("sales")
+    order_id = sales.insertar("orders", {"customer": "Ana", "total": 120})
+    orders = sales.buscar("orders", {"customer": "Ana"})
+    sales.actualizar("orders", {"id": order_id}, {"status": "paid"})
+finally:
+    manager.cerrar_todas()</code></pre>
+  <div class="callout">The table must already exist in the database. OneConnector manages connections and data operations; it does not provision database infrastructure. SQL adapters reflect existing tables on purpose so schema changes always go through an explicit migration.</div>
+
+  <h2>How it works</h2>
+  <pre><code>Your application
+       │
+       ▼
+   GestorBases ─── configured database name
+       │
+       ├── SQL adapter ───────── SQLAlchemy engines
+       ├── Mongo adapter ─────── MongoDB
+       ├── Redis adapter ─────── Redis
+       ├── DynamoDB adapter ──── Amazon DynamoDB
+       ├── Search adapter ────── Elasticsearch / OpenSearch
+       ├── Cassandra adapter ─── Apache Cassandra
+       ├── Firebase adapter ──── Firestore
+       └── Memory adapter ────── in-process testing and prototypes
+       │
+       ▼
+  Optional wrappers (per database)
+   cache · schema validation · redaction · idempotency · observability</code></pre>
+  <p><code>GestorBases</code> loads configuration and returns the adapter registered under a name such as <code>"sales"</code> or <code>"events"</code>. Optional wrappers add features without changing the CRUD calls used by the application, so switching engines or enabling caching/validation does not rewrite callsites.</p>
+</main>
+
+<footer class="site-footer">
+  <div><strong>One contract. Multiple database engines.</strong></div>
+  <div class="links">
+    <a href="https://github.com/emilymontec/oneconnector">GitHub</a>
+    <a href="https://pypi.org/project/oneconnector/">PyPI</a>
+    <a href="cli-api.html">CLI &amp; API</a>
+    <a href="deploy.html">Deploy guide</a>
+  </div>
+</footer>
+</body>
+</html>

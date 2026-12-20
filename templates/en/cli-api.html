@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneConnector — CLI &amp; HTTP API</title>
+<meta name="description" content="oneconnector CLI commands and the optional FastAPI service: endpoints, auth and observability.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="index.html">ONE<span>CONNECTOR</span></a>
+    <nav class="nav">
+      <a href="index.html">Overview</a>
+      <a href="databases.html">Databases</a>
+      <a href="queries.html">Queries</a>
+      <a class="active" href="cli-api.html">CLI &amp; API</a>
+      <a href="deploy.html">Deploy</a>
+    </nav>
+    <a class="lang-switch" href="../es/cli-api.html">Español</a>
+  </div>
+</header>
+
+<main>
+  <h1>CLI &amp; HTTP API</h1>
+
+  <h2>Command line</h2>
+  <p>The package provides <code>oneconnector</code> and the short alias <code>oc</code>:</p>
+  <pre><code>oneconnector listar
+oneconnector probar --base sales
+oneconnector consultar sales orders --limite 5 --formato json
+oneconnector generar-esquema --base sales --tabla orders
+oneconnector --version</code></pre>
+  <p>By default, commands read <code>config/databases.yaml</code> and <code>.env</code>. Override them with <code>--config</code> and <code>--env</code>.</p>
+
+  <h2>HTTP API (FastAPI)</h2>
+  <p>The repository includes an optional FastAPI service in <code>api/main.py</code>. From a checkout, install the API extra, configure databases and API clients, then start the server:</p>
+  <pre><code>python -m pip install -e ".[api]"
+uvicorn api.main:app --reload --port 8000</code></pre>
+  <p>The service exposes database search and write operations, plus:</p>
+  <table>
+    <thead><tr><th>Endpoint</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><code>/salud/viva</code></td><td>Liveness — is the process alive?</td></tr>
+      <tr><td><code>/salud/lista</code></td><td>Readiness — are the configured databases responding?</td></tr>
+      <tr><td><code>/metricas</code></td><td>Prometheus metrics: operations, latency, errors per database.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout">Data routes require an <code>X-API-Key</code> and can be restricted by database, table and operation. A base you lack permission for returns 403 rather than 404 so the API does not reveal whether it exists. Start with <code>config/clientes.example.yaml</code> and replace the example keys before exposing the service.</div>
+
+  <h2>Authentication and permissions</h2>
+  <pre><code>curl http://localhost:8000/salud/viva
+
+curl -H "X-API-Key: your-api-key" \
+  -X POST http://localhost:8000/sales/orders/buscar \
+  -d '{"filtro": {}}'</code></pre>
+  <ul>
+    <li>API keys are declared per client in <code>config/clientes.yaml</code>; duplicate keys across clients are rejected at load time.</li>
+    <li>Each client can be limited to specific databases, tables and operations.</li>
+    <li>Rate limiting is applied per client and is process-local.</li>
+    <li>Every response carries a request ID for correlating logs.</li>
+  </ul>
+
+  <h2>Observability</h2>
+  <ul>
+    <li><strong>Metrics:</strong> <code>/metricas</code> exposes Prometheus counters and histograms — operations per second, latency and errors per database. Import <code>grafana/dashboard-ejemplo.json</code> as a starting point and scrape with <code>grafana/prometheus-scrape-ejemplo.yml</code>.</li>
+    <li><strong>Tracing:</strong> install the <code>api</code> extra and set <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> to your collector (Jaeger, Tempo, etc.).</li>
+    <li><strong>Logs:</strong> each line includes a <code>request_id</code> also returned as <code>X-Request-ID</code>.</li>
+  </ul>
+</main>
+
+<footer class="site-footer">
+  <div><strong>One contract. Multiple database engines.</strong></div>
+  <div class="links">
+    <a href="index.html">Overview</a>
+    <a href="queries.html">Queries</a>
+    <a href="deploy.html">Deploy</a>
+    <a href="https://github.com/emilymontec/oneconnector">GitHub</a>
+  </div>
+</footer>
+</body>
+</html>

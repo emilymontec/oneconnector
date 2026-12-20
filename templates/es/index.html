@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneConnector — Descripción general</title>
+<meta name="description" content="OneConnector: una sola interfaz en Python para bases SQL y NoSQL. Descripción general, características y inicio rápido.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="index.html">ONE<span>CONNECTOR</span></a>
+    <nav class="nav">
+      <a class="active" href="index.html">Descripción</a>
+      <a href="databases.html">Bases de datos</a>
+      <a href="queries.html">Consultas</a>
+      <a href="cli-api.html">CLI y API</a>
+      <a href="deploy.html">Despliegue</a>
+    </nav>
+    <a class="lang-switch" href="../en/index.html">English</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>ONECONNECTOR</h1>
+    <p class="tagline"><strong>Una sola interfaz en Python para bases de datos SQL y NoSQL.</strong><br>
+    Cambia de motor sin reescribir la forma en que tu aplicación lee y escribe datos.</p>
+    <div class="buttons">
+      <a class="button primary" href="databases.html">Bases soportadas</a>
+      <a class="button" href="https://github.com/emilymontec/oneconnector">GitHub</a>
+      <a class="button" href="https://pypi.org/project/oneconnector/">PyPI</a>
+    </div>
+    <div class="pill-row">
+      <span class="pill">11 motores</span>
+      <span class="pill">un solo objeto de consulta</span>
+      <span class="pill">transacciones y Saga</span>
+      <span class="pill">caché, validación y redacción opcionales</span>
+      <span class="pill">CLI + FastAPI</span>
+      <span class="pill">Prometheus y OpenTelemetry</span>
+      <span class="pill">MIT · Python 3.11+ · v1.0.2</span>
+    </div>
+  </section>
+
+  <h2>Qué es</h2>
+  <p class="lead">OneConnector es una biblioteca de Python para aplicaciones que usan más de una base de datos — o que pueden necesitar cambiar de motor con el tiempo. Ofrece métodos CRUD consistentes, un objeto de consulta compartido, transacciones reales donde el motor lo permite y capas opcionales de validación, caché, redacción, idempotencia, auditoría y observabilidad.</p>
+  <p class="lead">No oculta diferencias importantes entre motores: las funciones de consulta no soportadas se reportan con un error claro, y garantías como la atomicidad de lotes dependen del adaptador y del motor seleccionado.</p>
+
+  <div class="grid">
+    <div class="card"><h3>🔌 Múltiples motores</h3><p>Adaptadores SQL, documentales, clave-valor, búsqueda, wide-column, Firebase y en memoria detrás de una misma interfaz.</p></div>
+    <div class="card"><h3>🔎 Contrato de consultas</h3><p>Filtros, ordenamiento, paginación, cursores y proyecciones — con errores honestos cuando un motor no puede cumplir.</p></div>
+    <div class="card"><h3>🧱 Funciones componibles</h3><p>Caché, validación con Pydantic, redacción de campos sensibles, idempotencia y observabilidad configurables por base.</p></div>
+    <div class="card"><h3>🔁 Herramientas de consistencia</h3><p>Escrituras en lote, <code>upsert()</code>, transacciones reales en un solo motor y orquestación Saga entre motores.</p></div>
+    <div class="card"><h3>🛠️ Herramientas listas</h3><p>CLI <code>oneconnector</code>/<code>oc</code>, servicio FastAPI opcional, introspección de esquemas y métricas/trazas.</p></div>
+    <div class="card"><h3>🛡️ Pensado para producción</h3><p>API keys, permisos por cliente, rate limiting, auditoría, validación de identificadores y controles de seguridad en CI.</p></div>
+  </div>
+
+  <h2>Inicio rápido</h2>
+  <p>Requiere Python 3.11 o superior. Instala el paquete más el extra del motor que uses:</p>
+  <pre><code>python -m pip install "oneconnector[postgresql]"</code></pre>
+  <p>Agrega una base en <code>config/databases.yaml</code> y guarda las credenciales en <code>.env</code>:</p>
+  <pre><code>bases_datos:
+  ventas:
+    tipo: postgresql
+    url: ${PG_VENTAS_URL}</code></pre>
+  <pre><code>PG_VENTAS_URL=postgresql+psycopg2://usuario:clave@localhost:5432/ventas</code></pre>
+  <p>Usa la misma interfaz para las operaciones cotidianas:</p>
+  <pre><code>from oneconnector import GestorBases
+
+gestor = GestorBases()
+gestor.cargar_desde_config("config/databases.yaml", ".env")
+
+try:
+    ventas = gestor.obtener("ventas")
+    id_pedido = ventas.insertar("pedidos", {"cliente": "Ana", "total": 120})
+    pedidos = ventas.buscar("pedidos", {"cliente": "Ana"})
+    ventas.actualizar("pedidos", {"id": id_pedido}, {"estado": "pagado"})
+finally:
+    gestor.cerrar_todas()</code></pre>
+  <div class="callout">La tabla debe existir ya en la base. OneConnector gestiona conexiones y operaciones de datos; no aprovisiona infraestructura. Los adaptadores SQL reflejan tablas existentes a propósito, para que todo cambio de esquema pase por una migración explícita.</div>
+
+  <h2>Cómo funciona</h2>
+  <pre><code>Tu aplicación
+       │
+       ▼
+   GestorBases ─── nombre de la base configurada
+       │
+       ├── Adaptador SQL ─────── motores SQLAlchemy
+       ├── Adaptador Mongo ───── MongoDB
+       ├── Adaptador Redis ───── Redis
+       ├── Adaptador DynamoDB ── Amazon DynamoDB
+       ├── Adaptador búsqueda ── Elasticsearch / OpenSearch
+       ├── Adaptador Cassandra ─ Apache Cassandra
+       ├── Adaptador Firebase ── Firestore
+       └── Adaptador memoria ─── pruebas y prototipos en proceso
+       │
+       ▼
+  Capas opcionales (por base)
+   caché · validación de esquema · redacción · idempotencia · observabilidad</code></pre>
+  <p><code>GestorBases</code> carga la configuración y devuelve el adaptador registrado con un nombre como <code>"ventas"</code> o <code>"eventos"</code>. Las capas opcionales agregan funciones sin cambiar las llamadas CRUD de la aplicación, así que cambiar de motor o activar caché/validación no obliga a reescribir el código que las usa.</p>
+</main>
+
+<footer class="site-footer">
+  <div><strong>Un contrato. Múltiples motores de base de datos.</strong></div>
+  <div class="links">
+    <a href="https://github.com/emilymontec/oneconnector">GitHub</a>
+    <a href="https://pypi.org/project/oneconnector/">PyPI</a>
+    <a href="cli-api.html">CLI y API</a>
+    <a href="deploy.html">Guía de despliegue</a>
+  </div>
+</footer>
+</body>
+</html>
