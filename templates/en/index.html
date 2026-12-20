@@ -39,7 +39,29 @@
       <span class="pill">optional caching, validation, redaction</span>
       <span class="pill">CLI + FastAPI</span>
       <span class="pill">Prometheus &amp; OpenTelemetry</span>
-      <span class="pill">MIT · Python 3.11+ · v1.0.2</span>
+      <span class="pill">Apache-2.0 · Python 3.11+</span>
+    </div>
+    <div class="hero-art" role="img" aria-label="Abstract lime and black striped artwork with key project figures">
+      <div class="art-caption">One contract.<br>Every database engine.</div>
+      <div class="stats">
+        <div class="stat"><div class="value">11</div><div class="label">Engines</div></div>
+        <div class="stat"><div class="value">01</div><div class="label">Query contract</div></div>
+        <div class="stat"><div class="value">80%</div><div class="label">Min coverage</div></div>
+        <div class="stat"><div class="value">1.0.2</div><div class="label">Release</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="toc-section">
+    <div class="toc-head">
+      <h2>Table of contents</h2>
+      <span class="arrow">&#8599;</span>
+    </div>
+    <div class="toc">
+      <a class="toc-item" href="databases.html"><span class="num">01</span><h3>Databases</h3><p>Supported engines, install extras, configuration and the in-memory adapter.</p></a>
+      <a class="toc-item" href="queries.html"><span class="num">02</span><h3>Queries</h3><p>The shared query object, pagination, batch writes, transactions vs. Saga and optional capabilities.</p></a>
+      <a class="toc-item" href="cli-api.html"><span class="num">03</span><h3>CLI &amp; API</h3><p>Command-line tool and the optional FastAPI service with auth and observability.</p></a>
+      <a class="toc-item" href="deploy.html"><span class="num">04</span><h3>Deploy</h3><p>Deployment options, production security checklist and development workflow.</p></a>
     </div>
   </section>
 
@@ -48,12 +70,12 @@
   <p class="lead">It does not hide meaningful differences between databases: unsupported query features are reported with a clear error, and guarantees such as batch atomicity depend on the selected adapter and engine.</p>
 
   <div class="grid">
-    <div class="card"><h3>🔌 Multiple engines</h3><p>SQL, document, key-value, search, wide-column, Firebase and in-memory adapters behind one interface.</p></div>
-    <div class="card"><h3>🔎 Shared query contract</h3><p>Filters, sorting, pagination, cursors and projections — with honest capability errors when an engine can't comply.</p></div>
-    <div class="card"><h3>🧱 Composable features</h3><p>Caching, Pydantic validation, redaction, idempotency and observability wrappers configured per database.</p></div>
-    <div class="card"><h3>🔁 Consistency tools</h3><p>Batch writes, <code>upsert()</code>, real single-engine transactions and Saga orchestration across engines.</p></div>
-    <div class="card"><h3>🛠️ Ready-to-use tools</h3><p><code>oneconnector</code>/<code>oc</code> CLI, optional FastAPI service, schema introspection, Prometheus/OpenTelemetry hooks.</p></div>
-    <div class="card"><h3>🛡️ Production-minded</h3><p>API keys, per-client permissions, rate limiting, audit logging, identifier validation and security checks in CI.</p></div>
+    <div class="card"><h3>Multiple engines</h3><p>SQL, document, key-value, search, wide-column, Firebase and in-memory adapters behind one interface.</p></div>
+    <div class="card"><h3>Shared query contract</h3><p>Filters, sorting, pagination, cursors and projections — with honest capability errors when an engine can't comply.</p></div>
+    <div class="card"><h3>Composable features</h3><p>Caching, Pydantic validation, redaction, idempotency and observability wrappers configured per database.</p></div>
+    <div class="card"><h3>Consistency tools</h3><p>Batch writes, <code>upsert()</code>, real single-engine transactions and Saga orchestration across engines.</p></div>
+    <div class="card"><h3>Ready-to-use tools</h3><p><code>oneconnector</code>/<code>oc</code> CLI, optional FastAPI service, schema introspection, Prometheus/OpenTelemetry hooks.</p></div>
+    <div class="card"><h3>Production-minded</h3><p>API keys, per-client permissions, rate limiting, audit logging, identifier validation and security checks in CI.</p></div>
   </div>
 
   <h2>Quickstart</h2>

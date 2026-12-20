@@ -26,7 +26,7 @@
   <a href="https://pypi.org/project/oneconnector/">
     <img src="https://img.shields.io/pypi/pyversions/oneconnector?style=flat-square&color=blue" alt="Python versions">
   </a>
-  <img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT license">
+  <img src="https://img.shields.io/badge/license-Apache%202.0-blue?style=flat-square" alt="Apache-2.0 license">
   <img src="https://img.shields.io/badge/version-1.0.2-blue?style=flat-square" alt="Version 1.0.2">
 </p>
 
@@ -52,7 +52,7 @@ batch atomicity depend on the selected adapter and engine.
 
 | | |
 |---|---|
-| 🔌 **Multiple engines** | SQL, document, key-value, search, wide-column, graph-ish Firebase, and in-memory adapters behind one interface. |
+| **Multiple engines** | SQL, document, key-value, search, wide-column, graph-ish Firebase, and in-memory adapters behind one interface. |
 | **Shared query contract** | Filters, sorting, pagination, cursors, and projections — with honest capability errors when an engine can't comply. |
 | **Composable features** | Caching, Pydantic validation, sensitive-field redaction, idempotency, and observability wrappers configured per database. |
 | **Consistency tools** | Batch writes, `upsert()`, real single-engine transactions, and Saga orchestration across engines. |

@@ -29,11 +29,11 @@
   <h2>Dos formas de desplegar</h2>
   <div class="cards-2">
     <div class="card">
-      <h3>📚 Biblioteca embebida</h3>
+      <h3>Biblioteca embebida</h3>
       <p>Si tu app importa <code>oneconnector</code> directamente, se despliega junto con ella. Instala los extras y proporciona <code>config/databases.yaml</code> más las variables de entorno desde el gestor de secretos de tu plataforma — nunca horneadas en la imagen.</p>
     </div>
     <div class="card">
-      <h3>🌐 Servicio HTTP</h3>
+      <h3>Servicio HTTP</h3>
       <p>Ejecuta <code>api/main.py</code> con uvicorn. Usa el <code>docker-compose.yml</code> incluido como punto de partida o una unidad systemd, y pon un proxy inverso delante para TLS. Configura <code>config/clientes.yaml</code> y las variables <code>API_KEY_*</code>.</p>
     </div>
   </div>
@@ -71,10 +71,7 @@ pytest tests/integracion -m integracion -v</code></pre>
 
   <h2>Enlaces del proyecto</h2>
   <ul>
-    <li><a href="https://github.com/emilymontec/oneconnector/blob/main/GUIA.md">GUIA.md — guía paso a paso</a></li>
-    <li><a href="https://github.com/emilymontec/oneconnector/blob/main/CHANGELOG.md">Changelog</a></li>
-    <li><a href="https://github.com/emilymontec/oneconnector/blob/main/roadmap.md">Roadmap e historial de fases</a></li>
-    <li><a href="https://pypi.org/project/oneconnector/">Paquete en PyPI</a></li>
+    <li><a href="https://github.com/emilymontec/oneconnector/releases">Releases</a></li>
     <li><a href="https://github.com/emilymontec/oneconnector/issues">Issues y solicitudes de funciones</a></li>
   </ul>
 </main>

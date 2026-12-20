@@ -39,7 +39,29 @@
       <span class="pill">caché, validación y redacción opcionales</span>
       <span class="pill">CLI + FastAPI</span>
       <span class="pill">Prometheus y OpenTelemetry</span>
-      <span class="pill">MIT · Python 3.11+ · v1.0.2</span>
+      <span class="pill">Apache-2.0 · Python 3.11+</span>
+    </div>
+    <div class="hero-art" role="img" aria-label="Ilustración abstracta a rayas lima y negras con cifras clave del proyecto">
+      <div class="art-caption">Un contrato.<br>Cualquier motor de base de datos.</div>
+      <div class="stats">
+        <div class="stat"><div class="value">11</div><div class="label">Motores</div></div>
+        <div class="stat"><div class="value">01</div><div class="label">Contrato de consulta</div></div>
+        <div class="stat"><div class="value">80%</div><div class="label">Cobertura mínima</div></div>
+        <div class="stat"><div class="value">1.0.2</div><div class="label">Versión</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="toc-section">
+    <div class="toc-head">
+      <h2>Contenido</h2>
+      <span class="arrow">&#8599;</span>
+    </div>
+    <div class="toc">
+      <a class="toc-item" href="databases.html"><span class="num">01</span><h3>Bases de datos</h3><p>Motores soportados, extras de instalación, configuración y adaptador en memoria.</p></a>
+      <a class="toc-item" href="queries.html"><span class="num">02</span><h3>Consultas</h3><p>El objeto de consulta compartido, paginación, lotes, transacciones vs. Saga y capacidades opcionales.</p></a>
+      <a class="toc-item" href="cli-api.html"><span class="num">03</span><h3>CLI y API</h3><p>Herramienta de línea de comandos y el servicio FastAPI opcional con autenticación y observabilidad.</p></a>
+      <a class="toc-item" href="deploy.html"><span class="num">04</span><h3>Despliegue</h3><p>Opciones de despliegue, checklist de seguridad para producción y flujo de desarrollo.</p></a>
     </div>
   </section>
 
@@ -48,12 +70,12 @@
   <p class="lead">No oculta diferencias importantes entre motores: las funciones de consulta no soportadas se reportan con un error claro, y garantías como la atomicidad de lotes dependen del adaptador y del motor seleccionado.</p>
 
   <div class="grid">
-    <div class="card"><h3>🔌 Múltiples motores</h3><p>Adaptadores SQL, documentales, clave-valor, búsqueda, wide-column, Firebase y en memoria detrás de una misma interfaz.</p></div>
-    <div class="card"><h3>🔎 Contrato de consultas</h3><p>Filtros, ordenamiento, paginación, cursores y proyecciones — con errores honestos cuando un motor no puede cumplir.</p></div>
-    <div class="card"><h3>🧱 Funciones componibles</h3><p>Caché, validación con Pydantic, redacción de campos sensibles, idempotencia y observabilidad configurables por base.</p></div>
-    <div class="card"><h3>🔁 Herramientas de consistencia</h3><p>Escrituras en lote, <code>upsert()</code>, transacciones reales en un solo motor y orquestación Saga entre motores.</p></div>
-    <div class="card"><h3>🛠️ Herramientas listas</h3><p>CLI <code>oneconnector</code>/<code>oc</code>, servicio FastAPI opcional, introspección de esquemas y métricas/trazas.</p></div>
-    <div class="card"><h3>🛡️ Pensado para producción</h3><p>API keys, permisos por cliente, rate limiting, auditoría, validación de identificadores y controles de seguridad en CI.</p></div>
+    <div class="card"><h3>Múltiples motores</h3><p>Adaptadores SQL, documentales, clave-valor, búsqueda, wide-column, Firebase y en memoria detrás de una misma interfaz.</p></div>
+    <div class="card"><h3>Contrato de consultas</h3><p>Filtros, ordenamiento, paginación, cursores y proyecciones — con errores honestos cuando un motor no puede cumplir.</p></div>
+    <div class="card"><h3>Funciones componibles</h3><p>Caché, validación con Pydantic, redacción de campos sensibles, idempotencia y observabilidad configurables por base.</p></div>
+    <div class="card"><h3>Herramientas de consistencia</h3><p>Escrituras en lote, <code>upsert()</code>, transacciones reales en un solo motor y orquestación Saga entre motores.</p></div>
+    <div class="card"><h3>Herramientas listas</h3><p>CLI <code>oneconnector</code>/<code>oc</code>, servicio FastAPI opcional, introspección de esquemas y métricas/trazas.</p></div>
+    <div class="card"><h3>Pensado para producción</h3><p>API keys, permisos por cliente, rate limiting, auditoría, validación de identificadores y controles de seguridad en CI.</p></div>
   </div>
 
   <h2>Inicio rápido</h2>

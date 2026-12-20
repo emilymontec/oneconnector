@@ -8,13 +8,13 @@ version = "1.0.2"
 description = "OneConnector: una sola interfaz para hablar con SQL, MongoDB, Firebase, Redis, DynamoDB, Elasticsearch, Cassandra y memoria."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 authors = [{ name = "Emily Marcela Monterrosa Castro" }]
 keywords = ["database", "sql", "nosql", "mongodb", "dynamodb", "elasticsearch", "cassandra", "redis", "firebase", "connector", "orm", "oneconnector"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
+    "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",

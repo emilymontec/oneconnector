@@ -6,24 +6,48 @@
 <title>OneConnector — One Python interface for SQL and NoSQL databases</title>
 <meta name="description" content="OneConnector documentation: one Python interface for SQL and NoSQL databases. Choose your language.">
 <style>
-  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#0b1120;color:#e2e8f0;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;padding:1.5rem;box-sizing:border-box}
-  .box{text-align:center;max-width:640px}
-  h1{letter-spacing:.08em;font-size:2.2rem;margin:0 0 .5rem}
-  p{color:#94a3b8;line-height:1.6}
-  .links{display:flex;gap:1rem;justify-content:center;margin-top:1.75rem;flex-wrap:wrap}
-  a{display:inline-block;padding:.7rem 1.3rem;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid #1e293b;color:#e2e8f0}
-  a.primary{background:#2563eb;border-color:#2563eb;color:#fff}
-  a:hover{filter:brightness(1.1)}
+  :root { --ink:#0b0c0a; --lime:#c6ff2e; --muted:#6d6e68; --line:#deded7; }
+  * { box-sizing:border-box; }
+  body{margin:0;font-family:"Helvetica Neue",Helvetica,Arial,"Segoe UI",sans-serif;background:#fff;color:var(--ink);-webkit-font-smoothing:antialiased;min-height:100vh;display:flex;flex-direction:column}
+  .top{max-width:1180px;width:100%;margin:0 auto;padding:1rem 1.5rem;border-bottom:1px solid var(--line);font-size:.95rem;font-weight:700;letter-spacing:-.01em}
+  main{max-width:1180px;width:100%;margin:0 auto;padding:3.5rem 1.5rem 2rem;flex:1}
+  h1{font-size:clamp(2.6rem,7vw,5.6rem);line-height:.92;letter-spacing:-.05em;font-weight:800;margin:0 0 1rem}
+  .tagline{font-size:1rem;color:var(--muted);max-width:560px;line-height:1.55;margin:0 0 1.75rem}
+  .tagline strong{color:var(--ink)}
+  .art{min-height:230px;padding:1.75rem 2rem;display:flex;align-items:flex-end;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;color:#fff;background:linear-gradient(95deg,rgba(6,8,4,.96) 0%,rgba(6,8,4,.84) 50%,rgba(6,8,4,.66) 100%),repeating-linear-gradient(112deg,#a8dd00 0 14px,#7fb800 14px 26px,#0b0c0a 26px 38px,#4f8000 38px 52px,#b4ea10 52px 64px)}
+  .caption{font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;color:var(--lime);line-height:1.5;max-width:240px}
+  .stats{display:flex;gap:2.5rem;flex-wrap:wrap}
+  .value{font-size:clamp(2rem,4vw,3rem);font-weight:700;letter-spacing:-.04em;line-height:1}
+  .label{font-size:.64rem;text-transform:uppercase;letter-spacing:.14em;color:rgba(255,255,255,.78);margin-top:.35rem}
+  .pick{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);margin-top:2.5rem}
+  .pick a{display:block;padding:1.5rem 1.6rem;background:#fff;color:var(--ink);text-decoration:none}
+  .pick a:hover{background:var(--lime)}
+  .pick .num{font-size:.72rem;font-weight:700;letter-spacing:.08em;color:var(--muted)}
+  .pick h2{margin:.35rem 0 .4rem;font-size:1.5rem;letter-spacing:-.03em}
+  .pick p{margin:0;font-size:.82rem;color:var(--muted)}
+  footer{background:var(--ink);color:#cfd1c7;padding:1.25rem 1.5rem;font-size:.78rem;text-align:center}
+  @media(max-width:640px){.pick{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-  <div class="box">
-    <h1>ONECONNECTOR</h1>
-    <p>One Python interface for SQL and NoSQL databases.<br>Switch engines without rewriting how your application reads and writes data.</p>
-    <div class="links">
-      <a class="primary" href="en/index.html">English documentation</a>
-      <a href="es/index.html">Documentación en español</a>
+  <div class="top">ONECONNECTOR</div>
+  <main>
+    <h1>ONE INTERFACE.<br>EVERY DATABASE.</h1>
+    <p class="tagline"><strong>One Python interface for SQL and NoSQL databases.</strong><br>Switch engines without rewriting how your application reads and writes data.</p>
+    <div class="art" role="img" aria-label="Abstract lime and black striped artwork with key project figures">
+      <div class="caption">One contract.<br>Every database engine.</div>
+      <div class="stats">
+        <div><div class="value">11</div><div class="label">Engines</div></div>
+        <div><div class="value">01</div><div class="label">Query contract</div></div>
+        <div><div class="value">80%</div><div class="label">Min coverage</div></div>
+        <div><div class="value">1.0.2</div><div class="label">Release</div></div>
+      </div>
     </div>
-  </div>
+    <div class="pick">
+      <a href="en/index.html"><span class="num">EN &#8599;</span><h2>English documentation</h2><p>Overview, databases, queries, CLI &amp; API, deployment.</p></a>
+      <a href="es/index.html"><span class="num">ES &#8599;</span><h2>Documentación en español</h2><p>Descripción, bases de datos, consultas, CLI y API, despliegue.</p></a>
+    </div>
+  </main>
+  <footer>One contract. Multiple database engines.</footer>
 </body>
 </html>

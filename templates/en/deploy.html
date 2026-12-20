@@ -29,11 +29,11 @@
   <h2>Two ways to deploy</h2>
   <div class="cards-2">
     <div class="card">
-      <h3>📚 Embedded library</h3>
+      <h3>Embedded library</h3>
       <p>If your app imports <code>oneconnector</code> directly, deploy it with your app. Install the package extras and provide <code>config/databases.yaml</code> plus environment variables from your platform's secret manager — never baked into the image.</p>
     </div>
     <div class="card">
-      <h3>🌐 HTTP service</h3>
+      <h3>HTTP service</h3>
       <p>Run <code>api/main.py</code> with uvicorn. Use the included <code>docker-compose.yml</code> as a starting point or a systemd unit, and put a reverse proxy in front for TLS. Configure <code>config/clientes.yaml</code> and <code>API_KEY_*</code> variables.</p>
     </div>
   </div>
@@ -71,10 +71,7 @@ pytest tests/integracion -m integracion -v</code></pre>
 
   <h2>Project links</h2>
   <ul>
-    <li><a href="https://github.com/emilymontec/oneconnector/blob/main/GUIA.md">GUIA.md — step-by-step guide (Spanish)</a></li>
-    <li><a href="https://github.com/emilymontec/oneconnector/blob/main/CHANGELOG.md">Changelog</a></li>
-    <li><a href="https://github.com/emilymontec/oneconnector/blob/main/roadmap.md">Roadmap and phase history</a></li>
-    <li><a href="https://pypi.org/project/oneconnector/">PyPI package</a></li>
+    <li><a href="https://github.com/emilymontec/oneconnector/releases">Releases</a></li>
     <li><a href="https://github.com/emilymontec/oneconnector/issues">Issues and feature requests</a></li>
   </ul>
 </main>
