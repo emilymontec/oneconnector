@@ -8,32 +8,21 @@
 </p>
 
 <p align="center">
-  <a href="#quickstart">Quickstart</a> ·
-  <a href="#supported-databases">Databases</a> ·
-  <a href="#query-across-engines">Queries</a> ·
-  <a href="#optional-capabilities">Capabilities</a> ·
-  <a href="#cli-and-http-api">CLI and API</a> ·
-  <a href="#development">Development</a>
+  <a href="https://emilymontec.github.io/oneconnector/en/index.html">Quickstart</a> ·
+  <a href="https://emilymontec.github.io/oneconnector/en/databases.html">Databases</a> ·
+  <a href="https://emilymontec.github.io/oneconnector/en/queries.html">Queries</a> ·
+  <a href="https://emilymontec.github.io/oneconnector/en/queries.html">Capabilities</a> ·
+  <a href="https://emilymontec.github.io/oneconnector/en/cli-api.html">CLI and API</a> ·
+  <a href="https://emilymontec.github.io/oneconnector/en/deploy.html">Development</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/emilymontec/oneconnector/actions/workflows/ci.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/emilymontec/oneconnector/ci.yml?branch=main&style=flat-square" alt="CI">
-  </a>
-  <a href="https://pypi.org/project/oneconnector/">
-    <img src="https://img.shields.io/pypi/v/oneconnector?style=flat-square&color=blue" alt="PyPI version">
-  </a>
-  <a href="https://pypi.org/project/oneconnector/">
-    <img src="https://img.shields.io/pypi/pyversions/oneconnector?style=flat-square&color=blue" alt="Python versions">
-  </a>
-  <img src="https://img.shields.io/badge/license-Apache%202.0-blue?style=flat-square" alt="Apache-2.0 license">
-  <img src="https://img.shields.io/badge/version-1.0.2-blue?style=flat-square" alt="Version 1.0.2">
+<img src="https://img.shields.io/badge/python-+3.12-c6ff2e?style=flat-square">
+<img src="https://img.shields.io/badge/frontend-html5/css3-0b0c0a?style=flat-square">
 </p>
 
 <p align="center">
-  <strong>configure your data sources once. Work with them through the same contract.</strong><br/>
-  <strong>11 engines · one query object · optional caching, validation, redaction, idempotency, audit and observability</strong><br/>
-  <a href="GUIA.md">Read the step-by-step guide →</a>
+  <strong>configure your data sources once, work with them through the same contract.</strong>
 </p>
 
 <!-- IMAGE PLACEHOLDER (hero): captura del proyecto en acción — terminal mostrando `oneconnector listar` con varias bases configuradas, o el flujo de la demo (Postgres + Mongo + Redis) usando la misma interfaz. -->
@@ -71,7 +60,7 @@ Connect one or several databases through `GestorBases`. Keep CRUD calls
 consistent while each configured source uses its own adapter, driver,
 and wrapper stack.
 
-**[→ Go to the quickstart](#quickstart)**
+**[→ Go to the quickstart](https://emilymontec.github.io/oneconnector/en/index.html)**
 
 </td>
 <td width="50%" valign="top">
@@ -81,7 +70,7 @@ and wrapper stack.
 Use the in-memory adapter to exercise the same contract without
 starting a database server. Its data lasts only for the process.
 
-**[→ Try the in-memory adapter](#try-it-without-a-database)**
+**[→ Try the in-memory adapter](https://emilymontec.github.io/oneconnector/en/databases.html)**
 
 </td>
 </tr>
@@ -93,7 +82,7 @@ starting a database server. Its data lasts only for the process.
 Inspect configured connections with the `oneconnector` CLI, or run the
 optional FastAPI service included in the repository.
 
-**[→ Explore the CLI and API](#cli-and-http-api)**
+**[→ Explore the CLI and API](https://emilymontec.github.io/oneconnector/en/cli-api.html)**
 
 </td>
 <td width="50%" valign="top">
@@ -491,6 +480,11 @@ provides shortcuts: `make test`, `make lint`, `make demo`.
 
 A new engine only needs one adapter file that passes the shared
 contract suite (`tests/contrato_adaptador.py`).
+
+## Links
+
+- [Releases](https://github.com/emilymontec/oneconnector/releases)
+- [Issues and feature requests](https://github.com/emilymontec/oneconnector/issues)
 
 ---
 
