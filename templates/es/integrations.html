@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneConnector — Integraciones</title>
+<meta name="description" content="Motores de base de datos, APIs y servicios compatibles con OneConnector.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="index.html">ONE<span>CONNECTOR</span></a>
+    <nav class="nav">
+      <a href="index.html">Inicio</a>
+      <a href="overview.html">Descripción</a>
+      <a href="features.html">Funcionalidades</a>
+      <a href="getting-started.html">Primeros pasos</a>
+      <a href="documentation.html">Documentación</a>
+      <a class="active" href="integrations.html">Integraciones</a>
+      <a href="architecture.html">Arquitectura</a>
+      <a href="community.html">Comunidad</a>
+      <a href="about-ocf.html">Acerca de OCF</a>
+      <a href="license.html">Licencia</a>
+    </nav>
+    <a class="lang-switch" href="../en/integrations.html">English</a>
+  </div>
+</header>
+
+<main>
+<h1>Integraciones</h1>
+  <p class="lead">OneConnector integra motores de base de datos mediante extras opcionales de drivers y expone su funcionalidad a través de una CLI, una API HTTP opcional y ganchos de observabilidad.</p>
+
+  <h2>Motores de base de datos</h2>
+  <table>
+    <thead><tr><th>Tipo de configuración</th><th>Base de datos</th><th>Extra de instalación</th></tr></thead>
+    <tbody>
+      <tr><td><code>postgresql</code></td><td>PostgreSQL (propio o gestionado, p. ej. Supabase, Neon)</td><td><code>postgresql</code></td></tr>
+      <tr><td><code>mysql</code></td><td>MySQL / MariaDB</td><td><code>mysql</code></td></tr>
+      <tr><td><code>sqlite</code></td><td>SQLite</td><td><code>sqlite</code></td></tr>
+      <tr><td><code>mssql</code>, <code>oracle</code></td><td>SQL Server / Oracle vía SQLAlchemy</td><td>Driver compatible con SQLAlchemy</td></tr>
+      <tr><td><code>mongodb</code></td><td>MongoDB</td><td><code>mongodb</code></td></tr>
+      <tr><td><code>firebase</code></td><td>Google Firestore</td><td><code>firebase</code></td></tr>
+      <tr><td><code>redis</code></td><td>Redis</td><td><code>redis</code></td></tr>
+      <tr><td><code>dynamodb</code></td><td>Amazon DynamoDB</td><td><code>dynamodb</code></td></tr>
+      <tr><td><code>elasticsearch</code>, <code>opensearch</code></td><td>Elasticsearch / OpenSearch</td><td><code>elasticsearch</code></td></tr>
+      <tr><td><code>cassandra</code></td><td>Apache Cassandra</td><td><code>cassandra</code></td></tr>
+      <tr><td><code>memoria</code></td><td>Diccionarios de Python en proceso</td><td>Incluido en el paquete base</td></tr>
+    </tbody>
+  </table>
+  <p>Instala varios motores en un solo comando, por ejemplo <code>python -m pip install "oneconnector[postgresql,mongodb,redis]"</code>. Los extras <code>api</code>, <code>migraciones</code> y <code>todos</code> cubren el servicio HTTP, las migraciones Alembic y el conjunto completo.</p>
+
+  <h2>APIs y servicios de soporte</h2>
+  <table>
+    <thead><tr><th>Integración</th><th>Cómo se conecta</th></tr></thead>
+    <tbody>
+      <tr><td>Interfaz de línea de comandos</td><td>Los entry points <code>oneconnector</code> y <code>oc</code> inspeccionan bases, ejecutan consultas y generan modelos Pydantic.</td></tr>
+      <tr><td>Servicio FastAPI</td><td>Servicio HTTP opcional incluido en el repositorio (<code>api/main.py</code>) con autenticación por API key, permisos por cliente y rutas de búsqueda y escritura.</td></tr>
+      <tr><td>Prometheus y Grafana</td><td>Todos los adaptadores se envuelven con observabilidad; las métricas se exponen en <code>/metricas</code> y hay un dashboard de ejemplo en <code>grafana/</code>.</td></tr>
+      <tr><td>OpenTelemetry</td><td>Trazas alrededor de las operaciones del adaptador; el exportador OTLP HTTP y la instrumentación FastAPI están disponibles con el extra <code>api</code>.</td></tr>
+      <tr><td>Caché e idempotencia con Redis</td><td>Los bloques <code>cache</code> e <code>idempotencia</code> por base usan Redis como almacén.</td></tr>
+      <tr><td>Alembic</td><td>Configuración de migraciones en <code>migrations/</code>; se habilita con el extra <code>migraciones</code>.</td></tr>
+      <tr><td>Docker Compose</td><td>El repositorio incluye un compose con servicios PostgreSQL y MongoDB para pruebas locales.</td></tr>
+      <tr><td>PostgreSQL gestionado</td><td>Cualquier PostgreSQL accesible mediante una URL de SQLAlchemy funciona, incluidos proveedores gestionados como Supabase y Neon (usa <code>?sslmode=require</code>).</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Límites</h2>
+  <div class="callout">Las integraciones se limitan a lo que el código implementa hoy. OneConnector no crea tablas, índices ni keyspaces, y no declara adaptadores integrados más allá de los once tipos de configuración listados arriba.</div>
+  <p>Para capacidades específicas por motor (operadores soportados, cursor, transacciones) consulta <a href="databases.html">Bases de datos</a> y <a href="queries.html">Consultas</a>.</p>
+</main>
+
+<footer class="site-footer">
+  <div><strong>Un contrato. Múltiples motores de base de datos.</strong></div>
+  <div class="links">
+    <a href="https://github.com/emilymontec/oneconnector">GitHub</a>
+    <a href="https://pypi.org/project/oneconnector/">PyPI</a>
+    <a href="getting-started.html">Primeros pasos</a>
+    <a href="documentation.html">Documentación</a>
+    <a href="license.html">Licencia</a>
+  </div>
+</footer>
+</body>
+</html>

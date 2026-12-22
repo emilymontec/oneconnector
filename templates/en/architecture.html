@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneConnector — Architecture</title>
+<meta name="description" content="OneConnector architecture: manager, factory, adapters, shared query contract and wrapper layers.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="index.html">ONE<span>CONNECTOR</span></a>
+    <nav class="nav">
+      <a href="index.html">Home</a>
+      <a href="overview.html">Overview</a>
+      <a href="features.html">Features</a>
+      <a href="getting-started.html">Getting Started</a>
+      <a href="documentation.html">Documentation</a>
+      <a href="integrations.html">Integrations</a>
+      <a class="active" href="architecture.html">Architecture</a>
+      <a href="community.html">Community</a>
+      <a href="about-ocf.html">About OCF</a>
+      <a href="license.html">License</a>
+    </nav>
+    <a class="lang-switch" href="../es/architecture.html">Español</a>
+  </div>
+</header>
+
+<main>
+<h1>Architecture</h1>
+  <p class="lead">OneConnector separates application calls from engine details using a manager, a factory, a shared adapter contract and optional wrapper layers.</p>
+
+  <h2>Layers</h2>
+  <pre><code>Application code
+   │  GestorBases.obtener("ventas").buscar("pedidos", Consulta(...))
+   ▼
+GestorBases (manager.py) ── loads config.py → FabricaAdaptadores
+   ▼
+Wrapper stack (per database)
+   idempotency → schemas → redaction → cache → observability
+   ▼
+Concrete adapter (adapters/*.py)
+   ▼
+Driver / engine (SQLAlchemy, PyMongo, redis-py, boto3, ...)</code></pre>
+
+  <h2>Wrapper order</h2>
+  <p>The factory wraps every adapter with observability first (closest to the real database), then applies optional layers configured in YAML. From inside to outside:</p>
+  <pre><code>real adapter → observability → cache → redaction → schemas → idempotency</code></pre>
+  <ul>
+    <li><strong>Observability</strong> is always active and measures real database time.</li>
+    <li><strong>Cache</strong> serves repeated reads from Redis; writes invalidate cached table results.</li>
+    <li><strong>Redaction</strong> masks configured sensitive fields on reads and audit output.</li>
+    <li><strong>Schemas</strong> validate data with Pydantic before writes reach the database.</li>
+    <li><strong>Idempotency</strong> sits outermost so a retried write with a known key returns the stored result before validation or caching runs.</li>
+  </ul>
+
+  <h2>Package layout</h2>
+  <table>
+    <thead><tr><th>Path</th><th>Responsibility</th></tr></thead>
+    <tbody>
+      <tr><td><code>src/oneconnector/manager.py</code></td><td><code>GestorBases</code>: registration, config loading, lookup, transactions, health checks and shutdown.</td></tr>
+      <tr><td><code>src/oneconnector/config.py</code></td><td>YAML loading and <code>${VAR}</code> resolution from environment and <code>.env</code>.</td></tr>
+      <tr><td><code>src/oneconnector/factory.py</code></td><td>Builds adapters by <code>tipo</code> and composes wrapper layers.</td></tr>
+      <tr><td><code>src/oneconnector/base_adapter.py</code></td><td>Abstract contract, default limits, generic batch/upsert/transaction behavior and capability declarations.</td></tr>
+      <tr><td><code>src/oneconnector/consulta.py</code></td><td><code>Consulta</code>, operators, ordering, cursor pagination, projection and stable cache keys.</td></tr>
+      <tr><td><code>src/oneconnector/adapters/</code></td><td>Concrete adapters for SQL, MongoDB, Redis, Firebase, DynamoDB, Elasticsearch, Cassandra and memory.</td></tr>
+      <tr><td><code>cache.py</code>, <code>redaccion.py</code>, <code>esquema.py</code>, <code>idempotencia.py</code>, <code>observabilidad.py</code></td><td>Optional wrapper implementations and schema utilities.</td></tr>
+      <tr><td><code>saga.py</code></td><td><code>Saga</code> and <code>Paso</code> for cross-database compensation with retries and time budgets.</td></tr>
+      <tr><td><code>auth.py</code>, <code>rate_limit.py</code>, <code>auditoria.py</code></td><td>API keys, per-client permissions, rate limiting and audit logging for the HTTP service.</td></tr>
+      <tr><td><code>cli.py</code></td><td><code>oneconnector</code>/<code>oc</code> command implementation.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Design decisions</h2>
+  <div class="grid">
+    <div class="card"><h3>Explicit capabilities</h3><p>Each adapter declares supported operators and features; unsupported requests fail with clear errors.</p></div>
+    <div class="card"><h3>Safe by default</h3><p>Table and column identifiers are validated; filter values go through driver parameter mechanisms.</p></div>
+    <div class="card"><h3>Reflected SQL tables</h3><p>SQL adapters reflect existing tables at runtime; schema changes stay in explicit migrations.</p></div>
+    <div class="card"><h3>Composable features</h3><p>Wrappers add behavior per database without changing application callsites.</p></div>
+    <div class="card"><h3>Failure isolation</h3><p>A database that fails to connect is logged and skipped so the application can still start.</p></div>
+    <div class="card"><h3>Extensible adapters</h3><p>A new engine only needs one adapter file that passes the shared contract suite.</p></div>
+  </div>
+
+  <h2>Source</h2>
+  <p>Inspect the implementation at <a href="https://github.com/emilymontec/oneconnector/tree/main/src/oneconnector">github.com/emilymontec/oneconnector/src/oneconnector</a>.</p>
+</main>
+
+<footer class="site-footer">
+  <div><strong>One contract. Multiple database engines.</strong></div>
+  <div class="links">
+    <a href="https://github.com/emilymontec/oneconnector">GitHub</a>
+    <a href="https://pypi.org/project/oneconnector/">PyPI</a>
+    <a href="getting-started.html">Getting Started</a>
+    <a href="documentation.html">Documentation</a>
+    <a href="license.html">License</a>
+  </div>
+</footer>
+</body>
+</html>

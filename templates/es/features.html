@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneConnector — Funcionalidades</title>
+<meta name="description" content="Funcionalidades de OneConnector: motores, contrato de consulta, consistencia y capacidades opcionales.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="index.html">ONE<span>CONNECTOR</span></a>
+    <nav class="nav">
+      <a href="index.html">Inicio</a>
+      <a href="overview.html">Descripción</a>
+      <a class="active" href="features.html">Funcionalidades</a>
+      <a href="getting-started.html">Primeros pasos</a>
+      <a href="documentation.html">Documentación</a>
+      <a href="integrations.html">Integraciones</a>
+      <a href="architecture.html">Arquitectura</a>
+      <a href="community.html">Comunidad</a>
+      <a href="about-ocf.html">Acerca de OCF</a>
+      <a href="license.html">Licencia</a>
+    </nav>
+    <a class="lang-switch" href="../en/features.html">English</a>
+  </div>
+</header>
+
+<main>
+<h1>Funcionalidades</h1>
+  <p class="lead">Todo lo siguiente está implementado en la biblioteca actual y se configura por base sin reescribir las llamadas CRUD.</p>
+
+  <div class="grid">
+    <div class="card"><h3>Múltiples motores</h3><p>Adaptadores SQL, documentales, clave-valor, búsqueda, wide-column, Firebase y memoria detrás de una misma interfaz.</p></div>
+    <div class="card"><h3>Contrato de consultas</h3><p>Filtros, ordenamiento, paginación, cursores y proyecciones — con errores honestos cuando un motor no puede cumplir.</p></div>
+    <div class="card"><h3>Funciones componibles</h3><p>Caché, validación con Pydantic, redacción de campos sensibles, idempotencia y observabilidad configurables por base.</p></div>
+    <div class="card"><h3>Herramientas de consistencia</h3><p>Escrituras en lote, <code>upsert()</code>, transacciones reales en un solo motor y orquestación Saga entre motores.</p></div>
+    <div class="card"><h3>Herramientas listas</h3><p>CLI <code>oneconnector</code>/<code>oc</code>, servicio FastAPI opcional, introspección de esquemas y métricas/trazas.</p></div>
+    <div class="card"><h3>Pensado para producción</h3><p>API keys, permisos por cliente, rate limiting, auditoría, validación de identificadores y controles de seguridad en CI.</p></div>
+  </div>
+
+  <h2>Contrato de consulta</h2>
+  <p>El mismo objeto <code>Consulta</code> funciona en todos los adaptadores. Un diccionario simple equivale a filtros de igualdad.</p>
+  <pre><code>from oneconnector import Consulta
+
+consulta = (
+    Consulta()
+    .mayor_que("total", 50)
+    .igual("estado", "pagado")
+    .ordenar("total", "desc")
+    .paginar(limite=20)
+    .seleccionar("id", "total", "estado")
+)
+pedidos = ventas.buscar("pedidos", consulta)</code></pre>
+  <table>
+    <thead><tr><th>Función</th><th>Métodos / campos</th><th>Notas</th></tr></thead>
+    <tbody>
+      <tr><td>Operadores</td><td><code>igual</code>, <code>distinto</code>, <code>mayor_que</code>, <code>menor_que</code>, <code>en_lista</code>, <code>contiene</code></td><td>Cada adaptador declara los operadores soportados y lanza <code>OperadorNoSoportado</code> para el resto.</td></tr>
+      <tr><td>Ordenamiento</td><td><code>ordenar(campo, "asc"|"desc")</code></td><td>No disponible en adaptadores que no soportan ordenamiento.</td></tr>
+      <tr><td>Paginación</td><td><code>paginar(limite, desde)</code></td><td><code>buscar()</code> devuelve como máximo 100 registros por defecto; usa <code>Consulta().todos()</code> a propósito.</td></tr>
+      <tr><td>Paginación por cursor</td><td><code>desde_cursor(valor)</code>, <code>siguiente_cursor()</code></td><td>Paginación keyset; requiere orden explícito y no usar <code>desde</code>. No la soporta el adaptador Firestore.</td></tr>
+      <tr><td>Proyección</td><td><code>seleccionar(*campos)</code></td><td>Devuelve solo los campos seleccionados.</td></tr>
+      <tr><td>Recorrido por lotes</td><td><code>iterar(tabla, tamano_lote=1000)</code></td><td>Recorre todos los registros que coinciden usando un campo cursor.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Herramientas de consistencia</h2>
+  <table>
+    <thead><tr><th>Necesidad</th><th>Herramienta</th><th>Garantía</th></tr></thead>
+    <tbody>
+      <tr><td>Varias operaciones en el mismo motor</td><td><code>with gestor.transaccion("ventas") as tx:</code></td><td>Rollback real de la base donde se soporta (adaptadores SQL y memoria).</td></tr>
+      <tr><td>Secuencia de operaciones entre motores</td><td><code>Saga</code> + <code>Paso</code></td><td>Acciones compensatorias en orden inverso; no es atómico, pero evita datos huérfanos silenciosos. Los pasos admiten reintentos, espera y límites de tiempo.</td></tr>
+      <tr><td>Escrituras masivas</td><td><code>insertar_muchos()</code>, <code>actualizar_muchos()</code></td><td>Implementación genérica secuencial por defecto; los adaptadores que pueden ser atómicos la sobreescriben.</td></tr>
+      <tr><td>Insertar o actualizar</td><td><code>upsert()</code></td><td>Devuelve <code>ResultadoUpsert</code>; nativo y atómico en MongoDB, genérico en el resto.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Capacidades opcionales</h2>
+  <table>
+    <thead><tr><th>Capacidad</th><th>Qué ofrece</th></tr></thead>
+    <tbody>
+      <tr><td>Caché Redis</td><td>Caché con TTL para lecturas repetidas; las escrituras invalidan los resultados cacheados de la tabla.</td></tr>
+      <tr><td>Esquemas Pydantic</td><td>Valida los datos de inserción y actualización antes de llegar a la base.</td></tr>
+      <tr><td>Redacción de campos sensibles</td><td>Oculta los campos configurados en los registros devueltos y en la auditoría, incluso dentro de transacciones.</td></tr>
+      <tr><td>Idempotencia</td><td>Reutiliza el resultado de una escritura previa cuando el cliente reintenta con la misma <code>clave_idempotencia</code>.</td></tr>
+      <tr><td>Observabilidad</td><td>Métricas Prometheus y trazas OpenTelemetry alrededor de las operaciones del adaptador.</td></tr>
+      <tr><td>Reintentos</td><td>Políticas automáticas de reintento para fallos transitorios en adaptadores soportados.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Herramientas</h2>
+  <pre><code>oneconnector listar
+oneconnector probar --base ventas
+oneconnector consultar ventas pedidos --limite 5 --formato json
+oneconnector generar-esquema --base ventas --tabla pedidos
+oneconnector --version</code></pre>
+  <p>El servicio FastAPI opcional expone <code>/salud/viva</code>, <code>/salud/lista</code>, <code>/metricas</code> y rutas de datos protegidas por <code>X-API-Key</code> con permisos por cliente, base, tabla y operación. Ver <a href="cli-api.html">CLI y API</a>.</p>
+</main>
+
+<footer class="site-footer">
+  <div><strong>Un contrato. Múltiples motores de base de datos.</strong></div>
+  <div class="links">
+    <a href="https://github.com/emilymontec/oneconnector">GitHub</a>
+    <a href="https://pypi.org/project/oneconnector/">PyPI</a>
+    <a href="getting-started.html">Primeros pasos</a>
+    <a href="documentation.html">Documentación</a>
+    <a href="license.html">Licencia</a>
+  </div>
+</footer>
+</body>
+</html>

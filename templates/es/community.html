@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneConnector — Comunidad</title>
+<meta name="description" content="Contribuir a OneConnector: issues, pull requests, flujo de desarrollo y nuevos adaptadores.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="index.html">ONE<span>CONNECTOR</span></a>
+    <nav class="nav">
+      <a href="index.html">Inicio</a>
+      <a href="overview.html">Descripción</a>
+      <a href="features.html">Funcionalidades</a>
+      <a href="getting-started.html">Primeros pasos</a>
+      <a href="documentation.html">Documentación</a>
+      <a href="integrations.html">Integraciones</a>
+      <a href="architecture.html">Arquitectura</a>
+      <a class="active" href="community.html">Comunidad</a>
+      <a href="about-ocf.html">Acerca de OCF</a>
+      <a href="license.html">Licencia</a>
+    </nav>
+    <a class="lang-switch" href="../en/community.html">English</a>
+  </div>
+</header>
+
+<main>
+<h1>Comunidad</h1>
+  <p class="lead">OneConnector se desarrolla en abierto como un proyecto técnico independiente dentro del ecosistema comunitario de One Common Foundation. Las contribuciones, reportes de errores y mejoras de documentación son bienvenidos.</p>
+
+  <h2>Formas de participar</h2>
+  <div class="grid">
+    <div class="card"><h3>Reportar problemas</h3><p>Abre un issue en GitHub con pasos para reproducir, comportamiento esperado, comportamiento real y detalles del entorno.</p></div>
+    <div class="card"><h3>Proponer funcionalidades</h3><p>Describe el caso de uso y el motor involucrado antes de proponer cambios al contrato compartido.</p></div>
+    <div class="card"><h3>Enviar pull requests</h3><p>Mantén los cambios enfocados, agrega o actualiza pruebas y asegúrate de que los controles de calidad pasen.</p></div>
+    <div class="card"><h3>Mejorar la documentación</h3><p>Corrige ejemplos, aclara la configuración o agrega notas para los motores que uses.</p></div>
+    <div class="card"><h3>Escribir adaptadores</h3><p>Agrega soporte para un motor nuevo implementando <code>AdaptadorBase</code> y pasando la suite de contrato.</p></div>
+    <div class="card"><h3>Revisar y probar</h3><p>Prueba los cambios contra bases reales y reporta los resultados en el pull request.</p></div>
+  </div>
+
+  <h2>Flujo de desarrollo</h2>
+  <pre><code>git clone https://github.com/emilymontec/oneconnector.git
+cd oneconnector
+python -m venv .venv
+# Linux/macOS:
+source .venv/bin/activate
+# Windows PowerShell:
+# .venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt</code></pre>
+  <p>Crea una rama para tu cambio, haz commits con un mensaje claro y abre un pull request contra <code>main</code>.</p>
+
+  <h2>Controles de calidad</h2>
+  <pre><code>pytest tests --ignore=tests/integracion
+ruff check src tests api scripts migrations benchmarks
+ruff format --check src tests api scripts migrations benchmarks
+mypy src/oneconnector
+
+# Las pruebas de integración usan bases reales en contenedores y requieren Docker:
+pytest tests/integracion -m integracion -v</code></pre>
+  <p>CI ejecuta lint, chequeo de tipos, análisis de seguridad (<code>bandit</code>, <code>pip-audit</code>), pruebas unitarias, pruebas de integración y un trabajo de cobertura combinada con mínimo del 80%. Hay atajos con <code>make test</code>, <code>make lint</code> y <code>make demo</code>.</p>
+
+  <h2>Agregar un motor nuevo</h2>
+  <p>Un motor nuevo normalmente requiere un archivo de adaptador en <code>src/oneconnector/adapters/</code> y una línea en la fábrica. El adaptador debe pasar la suite de contrato compartida (<code>tests/contrato_adaptador.py</code>), declarar sus operadores y banderas de capacidad, y documentar cualquier garantía específica del motor. El paquete incluye una plantilla y una guía paso a paso para escribir un adaptador.</p>
+
+  <h2>Colaboración humano-IA</h2>
+  <p>OCF fomenta usar la IA como colaborador de desarrollo para arquitectura, implementación, pruebas, documentación y revisión. El trabajo generado por IA sigue sujeto a revisión, validación y responsabilidad humanas, y OneConnector prioriza la usabilidad para desarrolladores por encima de depender de un proveedor de IA o agente de código concreto.</p>
+
+  <h2>Enlaces</h2>
+  <ul>
+    <li><a href="https://github.com/emilymontec/oneconnector">Repositorio</a></li>
+    <li><a href="https://github.com/emilymontec/oneconnector/issues">Issues y propuestas</a></li>
+    <li><a href="https://github.com/emilymontec/oneconnector/releases">Versiones</a></li>
+  </ul>
+  <div class="callout">Evita abrir issues públicos para reportes sensibles de seguridad; contacta primero con los mantenedores a través de GitHub para que el tema se maneje responsablemente.</div>
+</main>
+
+<footer class="site-footer">
+  <div><strong>Un contrato. Múltiples motores de base de datos.</strong></div>
+  <div class="links">
+    <a href="https://github.com/emilymontec/oneconnector">GitHub</a>
+    <a href="https://pypi.org/project/oneconnector/">PyPI</a>
+    <a href="getting-started.html">Primeros pasos</a>
+    <a href="documentation.html">Documentación</a>
+    <a href="license.html">Licencia</a>
+  </div>
+</footer>
+</body>
+</html>

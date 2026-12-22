@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OneConnector — Overview</title>
-<meta name="description" content="OneConnector: one Python interface for SQL and NoSQL databases. Overview, features and quickstart.">
+<title>OneConnector — One Python interface for SQL and NoSQL databases</title>
+<meta name="description" content="OneConnector: one Python interface for SQL and NoSQL databases. Overview, features, documentation and quickstart.">
 <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body>
@@ -12,23 +12,29 @@
   <div class="inner">
     <a class="brand" href="index.html">ONE<span>CONNECTOR</span></a>
     <nav class="nav">
-      <a class="active" href="index.html">Overview</a>
-      <a href="databases.html">Databases</a>
-      <a href="queries.html">Queries</a>
-      <a href="cli-api.html">CLI &amp; API</a>
-      <a href="deploy.html">Deploy</a>
+      <a class="active" href="index.html">Home</a>
+      <a href="overview.html">Overview</a>
+      <a href="features.html">Features</a>
+      <a href="getting-started.html">Getting Started</a>
+      <a href="documentation.html">Documentation</a>
+      <a href="integrations.html">Integrations</a>
+      <a href="architecture.html">Architecture</a>
+      <a href="community.html">Community</a>
+      <a href="about-ocf.html">About OCF</a>
+      <a href="license.html">License</a>
     </nav>
     <a class="lang-switch" href="../es/index.html">Español</a>
   </div>
 </header>
 
 <main>
-  <section class="hero">
+<section class="hero">
     <h1>ONECONNECTOR</h1>
     <p class="tagline"><strong>One Python interface for SQL and NoSQL databases.</strong><br>
     Switch engines without rewriting the way your application reads and writes data.</p>
     <div class="buttons">
-      <a class="button primary" href="databases.html">Supported databases</a>
+      <a class="button primary" href="getting-started.html">Get started</a>
+      <a class="button" href="overview.html">Overview</a>
       <a class="button" href="https://github.com/emilymontec/oneconnector">GitHub</a>
       <a class="button" href="https://pypi.org/project/oneconnector/">PyPI</a>
     </div>
@@ -54,73 +60,47 @@
 
   <section class="toc-section">
     <div class="toc-head">
-      <h2>Table of contents</h2>
+      <h2>Explore OneConnector</h2>
       <span class="arrow">&#8599;</span>
     </div>
     <div class="toc">
-      <a class="toc-item" href="databases.html"><span class="num">01</span><h3>Databases</h3><p>Supported engines, install extras, configuration and the in-memory adapter.</p></a>
-      <a class="toc-item" href="queries.html"><span class="num">02</span><h3>Queries</h3><p>The shared query object, pagination, batch writes, transactions vs. Saga and optional capabilities.</p></a>
-      <a class="toc-item" href="cli-api.html"><span class="num">03</span><h3>CLI &amp; API</h3><p>Command-line tool and the optional FastAPI service with auth and observability.</p></a>
-      <a class="toc-item" href="deploy.html"><span class="num">04</span><h3>Deploy</h3><p>Deployment options, production security checklist and development workflow.</p></a>
+      <a class="toc-item" href="index.html"><span class="num">01</span><h3>Home</h3><p>Present OneConnector and its purpose.</p></a>
+      <a class="toc-item" href="overview.html"><span class="num">02</span><h3>Overview</h3><p>What it is and how it works.</p></a>
+      <a class="toc-item" href="features.html"><span class="num">03</span><h3>Features</h3><p>The capabilities the library provides today.</p></a>
+      <a class="toc-item" href="getting-started.html"><span class="num">04</span><h3>Getting Started</h3><p>Install, configure and run your first program.</p></a>
+      <a class="toc-item" href="documentation.html"><span class="num">05</span><h3>Documentation</h3><p>Technical reference for adapters, queries, CLI and API.</p></a>
+      <a class="toc-item" href="integrations.html"><span class="num">06</span><h3>Integrations</h3><p>Compatible engines, APIs and supporting services.</p></a>
+      <a class="toc-item" href="architecture.html"><span class="num">07</span><h3>Architecture</h3><p>Layers, adapters, wrappers and design decisions.</p></a>
+      <a class="toc-item" href="community.html"><span class="num">08</span><h3>Community</h3><p>Contributing, reporting issues and extending the project.</p></a>
+      <a class="toc-item" href="about-ocf.html"><span class="num">09</span><h3>About OCF</h3><p>OneConnector's relationship with One Common Foundation.</p></a>
+      <a class="toc-item" href="license.html"><span class="num">10</span><h3>License</h3><p>Apache License 2.0 and conditions of use.</p></a>
     </div>
   </section>
 
-  <h2>What it is</h2>
-  <p class="lead">OneConnector is a Python library for applications that use more than one database — or may need to change engines over time. It provides consistent CRUD methods, a shared query object, real transactions where an engine supports them, and optional layers for validation, caching, redaction, idempotency, auditing and observability.</p>
-  <p class="lead">It does not hide meaningful differences between databases: unsupported query features are reported with a clear error, and guarantees such as batch atomicity depend on the selected adapter and engine.</p>
-
+  <h2>Why OneConnector</h2>
+  <p class="lead">Applications often use more than one database — or may need to change engines over time. OneConnector gives them a single, predictable contract for reading and writing data across SQL and NoSQL engines, without hiding the differences that matter.</p>
   <div class="grid">
-    <div class="card"><h3>Multiple engines</h3><p>SQL, document, key-value, search, wide-column, Firebase and in-memory adapters behind one interface.</p></div>
-    <div class="card"><h3>Shared query contract</h3><p>Filters, sorting, pagination, cursors and projections — with honest capability errors when an engine can't comply.</p></div>
-    <div class="card"><h3>Composable features</h3><p>Caching, Pydantic validation, redaction, idempotency and observability wrappers configured per database.</p></div>
+    <div class="card"><h3>One contract</h3><p>Consistent CRUD methods and a shared <code>Consulta</code> object across every configured database.</p></div>
+    <div class="card"><h3>Eleven engines</h3><p>PostgreSQL, MySQL, SQLite, SQL Server, Oracle, MongoDB, Firestore, Redis, DynamoDB, Elasticsearch/OpenSearch, Cassandra and in-memory.</p></div>
+    <div class="card"><h3>Composable capabilities</h3><p>Optional caching, Pydantic validation, sensitive-field redaction, idempotency and observability configured per database.</p></div>
     <div class="card"><h3>Consistency tools</h3><p>Batch writes, <code>upsert()</code>, real single-engine transactions and Saga orchestration across engines.</p></div>
-    <div class="card"><h3>Ready-to-use tools</h3><p><code>oneconnector</code>/<code>oc</code> CLI, optional FastAPI service, schema introspection, Prometheus/OpenTelemetry hooks.</p></div>
-    <div class="card"><h3>Production-minded</h3><p>API keys, per-client permissions, rate limiting, audit logging, identifier validation and security checks in CI.</p></div>
+    <div class="card"><h3>Developer tooling</h3><p><code>oneconnector</code>/<code>oc</code> CLI, schema introspection and an optional FastAPI service.</p></div>
+    <div class="card"><h3>Part of OCF</h3><p>An independent technical project within the One Common Foundation community ecosystem.</p></div>
   </div>
 
-  <h2>Quickstart</h2>
-  <p>Requires Python 3.11+. Install the package plus the driver extra for your engine:</p>
-  <pre><code>python -m pip install "oneconnector[postgresql]"</code></pre>
-  <p>Add a database entry to <code>config/databases.yaml</code> and keep credentials in <code>.env</code>:</p>
-  <pre><code>bases_datos:
-  sales:
-    tipo: postgresql
-    url: ${PG_SALES_URL}</code></pre>
-  <pre><code>PG_SALES_URL=postgresql+psycopg2://user:password@localhost:5432/sales</code></pre>
-  <p>Use the same interface for everyday operations:</p>
-  <pre><code>from oneconnector import GestorBases
+  <h2>At a glance</h2>
+  <pre><code>python -m pip install "oneconnector[postgresql]"
 
-manager = GestorBases()
-manager.cargar_desde_config("config/databases.yaml", ".env")
+from oneconnector import GestorBases
 
-try:
-    sales = manager.obtener("sales")
-    order_id = sales.insertar("orders", {"customer": "Ana", "total": 120})
-    orders = sales.buscar("orders", {"customer": "Ana"})
-    sales.actualizar("orders", {"id": order_id}, {"status": "paid"})
-finally:
-    manager.cerrar_todas()</code></pre>
-  <div class="callout">The table must already exist in the database. OneConnector manages connections and data operations; it does not provision database infrastructure. SQL adapters reflect existing tables on purpose so schema changes always go through an explicit migration.</div>
+gestor = GestorBases()
+gestor.cargar_desde_config("config/databases.yaml", ".env")
 
-  <h2>How it works</h2>
-  <pre><code>Your application
-       │
-       ▼
-   GestorBases ─── configured database name
-       │
-       ├── SQL adapter ───────── SQLAlchemy engines
-       ├── Mongo adapter ─────── MongoDB
-       ├── Redis adapter ─────── Redis
-       ├── DynamoDB adapter ──── Amazon DynamoDB
-       ├── Search adapter ────── Elasticsearch / OpenSearch
-       ├── Cassandra adapter ─── Apache Cassandra
-       ├── Firebase adapter ──── Firestore
-       └── Memory adapter ────── in-process testing and prototypes
-       │
-       ▼
-  Optional wrappers (per database)
-   cache · schema validation · redaction · idempotency · observability</code></pre>
-  <p><code>GestorBases</code> loads configuration and returns the adapter registered under a name such as <code>"sales"</code> or <code>"events"</code>. Optional wrappers add features without changing the CRUD calls used by the application, so switching engines or enabling caching/validation does not rewrite callsites.</p>
+ventas = gestor.obtener("ventas")
+id_pedido = ventas.insertar("pedidos", {"cliente": "Ana", "total": 120})
+print(ventas.buscar("pedidos", {"cliente": "Ana"}))
+gestor.cerrar_todas()</code></pre>
+  <p>New here? Follow <a href="getting-started.html">Getting Started</a>, then read the full <a href="documentation.html">Documentation</a>.</p>
 </main>
 
 <footer class="site-footer">
@@ -128,8 +108,9 @@ finally:
   <div class="links">
     <a href="https://github.com/emilymontec/oneconnector">GitHub</a>
     <a href="https://pypi.org/project/oneconnector/">PyPI</a>
-    <a href="cli-api.html">CLI &amp; API</a>
-    <a href="deploy.html">Deploy guide</a>
+    <a href="getting-started.html">Getting Started</a>
+    <a href="documentation.html">Documentation</a>
+    <a href="license.html">License</a>
   </div>
 </footer>
 </body>

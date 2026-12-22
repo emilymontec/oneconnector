@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneConnector — Descripción general</title>
+<meta name="description" content="OneConnector: qué es, cómo funciona y qué no hace.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="index.html">ONE<span>CONNECTOR</span></a>
+    <nav class="nav">
+      <a href="index.html">Inicio</a>
+      <a class="active" href="overview.html">Descripción</a>
+      <a href="features.html">Funcionalidades</a>
+      <a href="getting-started.html">Primeros pasos</a>
+      <a href="documentation.html">Documentación</a>
+      <a href="integrations.html">Integraciones</a>
+      <a href="architecture.html">Arquitectura</a>
+      <a href="community.html">Comunidad</a>
+      <a href="about-ocf.html">Acerca de OCF</a>
+      <a href="license.html">Licencia</a>
+    </nav>
+    <a class="lang-switch" href="../en/overview.html">English</a>
+  </div>
+</header>
+
+<main>
+<h1>Descripción general</h1>
+  <p class="lead">OneConnector es una biblioteca de Python que coloca una sola interfaz CRUD y un objeto de consulta compartido sobre bases de datos SQL y NoSQL. La aplicación habla con una base con nombre a través de <code>GestorBases</code>; cada base conserva su propio adaptador, driver y envolturas opcionales.</p>
+
+  <h2>Qué es</h2>
+  <p>OneConnector está pensada para aplicaciones que usan más de una base de datos — o que pueden necesitar cambiar de motor con el tiempo. Ofrece métodos CRUD consistentes, un objeto de consulta compartido, transacciones reales donde el motor lo permite y capas opcionales de validación, caché, redacción, idempotencia, auditoría y observabilidad.</p>
+  <div class="grid">
+    <div class="card"><h3>Una interfaz</h3><p>Los nombres en <code>config/databases.yaml</code> resuelven a adaptadores que implementan el mismo contrato <code>AdaptadorBase</code>.</p></div>
+    <div class="card"><h3>Diferencias honestas</h3><p>Los operadores no soportados, la falta de cursor o de transacciones se reportan con errores explícitos, no con cambios silenciosos.</p></div>
+    <div class="card"><h3>Capas componibles</h3><p>Caché, validación o redacción envuelven el adaptador por base sin cambiar las llamadas de la aplicación.</p></div>
+  </div>
+
+  <h2>Cómo funciona</h2>
+  <pre><code>Tu aplicación
+       │
+       ▼
+   GestorBases ─── nombre de la base configurada
+       │
+       ├── Adaptador SQL ─────── motores SQLAlchemy
+       ├── Adaptador Mongo ───── MongoDB
+       ├── Adaptador Redis ───── Redis
+       ├── Adaptador DynamoDB ── Amazon DynamoDB
+       ├── Adaptador búsqueda ── Elasticsearch / OpenSearch
+       ├── Adaptador Cassandra ─ Apache Cassandra
+       ├── Adaptador Firebase ── Firestore
+       └── Adaptador memoria ─── pruebas y prototipos en proceso
+       │
+       ▼
+  Capas opcionales (por base)
+   caché · validación de esquema · redacción · idempotencia · observabilidad</code></pre>
+  <p><code>GestorBases</code> carga la configuración, resuelve los marcadores <code>${VAR}</code> desde el entorno y crea un adaptador por entrada. Si una base falla al conectar, el error se registra en el log y las demás se cargan igualmente.</p>
+
+  <h2>Conceptos básicos</h2>
+  <table>
+    <thead><tr><th>Concepto</th><th>Función</th></tr></thead>
+    <tbody>
+      <tr><td><code>GestorBases</code></td><td>Carga YAML + <code>.env</code>, guarda adaptadores por nombre y expone <code>obtener()</code>, <code>transaccion()</code>, <code>probar_todas()</code> y <code>cerrar_todas()</code>.</td></tr>
+      <tr><td><code>AdaptadorBase</code></td><td>Contrato que implementa cada adaptador: <code>buscar</code>, <code>iterar</code>, <code>insertar</code>, <code>actualizar</code>, <code>eliminar</code>, métodos por lote, <code>upsert</code>, <code>transaccion</code>, <code>probar_conexion</code> y <code>cerrar</code>.</td></tr>
+      <tr><td><code>Consulta</code></td><td>Objeto compartido con operadores de igualdad, diferencia, comparación, pertenencia y subcadena, ordenamiento, paginación, cursores y proyección.</td></tr>
+      <tr><td><code>FabricaAdaptadores</code></td><td>Convierte una entrada YAML (<code>tipo</code> y campos de conexión) en el adaptador correcto y su pila de envolturas.</td></tr>
+      <tr><td>Envolturas opcionales</td><td>Caché, validación de esquema, redacción, idempotencia y observabilidad aplicadas por base desde la fábrica.</td></tr>
+      <tr><td>CLI y API</td><td>Comandos <code>oneconnector</code>/<code>oc</code> y un servicio FastAPI opcional incluido en el repositorio.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Qué no hace</h2>
+  <div class="callout">OneConnector gestiona conexiones y operaciones de datos; no aprovisiona bases, no crea tablas automáticamente ni oculta las limitaciones del motor. Las tablas, colecciones, índices y keyspaces deben existir ya, y los cambios de esquema pertenecen a migraciones explícitas.</div>
+  <p>La atomicidad de los lotes depende del motor: SQL, memoria y algunos adaptadores NoSQL ofrecen lotes atómicos, mientras otros ejecutan de forma secuencial. La consistencia entre bases se maneja con <code>Saga</code> y acciones compensatorias, no con transacciones distribuidas.</p>
+  <p>Consulta <a href="features.html">Funcionalidades</a> para la lista completa de capacidades y <a href="architecture.html">Arquitectura</a> para las capas internas.</p>
+</main>
+
+<footer class="site-footer">
+  <div><strong>Un contrato. Múltiples motores de base de datos.</strong></div>
+  <div class="links">
+    <a href="https://github.com/emilymontec/oneconnector">GitHub</a>
+    <a href="https://pypi.org/project/oneconnector/">PyPI</a>
+    <a href="getting-started.html">Primeros pasos</a>
+    <a href="documentation.html">Documentación</a>
+    <a href="license.html">Licencia</a>
+  </div>
+</footer>
+</body>
+</html>

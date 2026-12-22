@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneConnector — Overview</title>
+<meta name="description" content="OneConnector: what it is, how it works and what it does not do.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="index.html">ONE<span>CONNECTOR</span></a>
+    <nav class="nav">
+      <a href="index.html">Home</a>
+      <a class="active" href="overview.html">Overview</a>
+      <a href="features.html">Features</a>
+      <a href="getting-started.html">Getting Started</a>
+      <a href="documentation.html">Documentation</a>
+      <a href="integrations.html">Integrations</a>
+      <a href="architecture.html">Architecture</a>
+      <a href="community.html">Community</a>
+      <a href="about-ocf.html">About OCF</a>
+      <a href="license.html">License</a>
+    </nav>
+    <a class="lang-switch" href="../es/overview.html">Español</a>
+  </div>
+</header>
+
+<main>
+<h1>Overview</h1>
+  <p class="lead">OneConnector is a Python library that puts one CRUD interface and one shared query object over SQL and NoSQL databases. The application talks to a named database through <code>GestorBases</code>; each database keeps its own adapter, driver and optional wrappers.</p>
+
+  <h2>What it is</h2>
+  <p>OneConnector is built for applications that use more than one database — or that may need to change engines over time. It provides consistent CRUD methods, a shared query object, real transactions where an engine supports them, and optional layers for validation, caching, redaction, idempotency, auditing and observability.</p>
+  <div class="grid">
+    <div class="card"><h3>One interface</h3><p>Database names in <code>config/databases.yaml</code> resolve to adapters that all implement the same <code>AdaptadorBase</code> contract.</p></div>
+    <div class="card"><h3>Honest differences</h3><p>Unsupported operators, missing cursor pagination or transaction support are reported with explicit errors instead of silent changes.</p></div>
+    <div class="card"><h3>Composable layers</h3><p>Features such as caching, validation or redaction wrap an adapter per database without changing application callsites.</p></div>
+  </div>
+
+  <h2>How it works</h2>
+  <pre><code>Your application
+       │
+       ▼
+   GestorBases ─── configured database name
+       │
+       ├── SQL adapter ───────── SQLAlchemy engines
+       ├── Mongo adapter ─────── MongoDB
+       ├── Redis adapter ─────── Redis
+       ├── DynamoDB adapter ──── Amazon DynamoDB
+       ├── Search adapter ────── Elasticsearch / OpenSearch
+       ├── Cassandra adapter ─── Apache Cassandra
+       ├── Firebase adapter ──── Firestore
+       └── Memory adapter ────── in-process testing and prototypes
+       │
+       ▼
+  Optional wrappers (per database)
+   cache · schema validation · redaction · idempotency · observability</code></pre>
+  <p><code>GestorBases</code> loads configuration, resolves <code>${VAR}</code> placeholders from the environment and builds one adapter per entry. If one database fails to connect, the error is logged and the other databases are still loaded.</p>
+
+  <h2>Core concepts</h2>
+  <table>
+    <thead><tr><th>Concept</th><th>Role</th></tr></thead>
+    <tbody>
+      <tr><td><code>GestorBases</code></td><td>Loads YAML + <code>.env</code>, keeps adapters by name, exposes <code>obtener()</code>, <code>transaccion()</code>, <code>probar_todas()</code> and <code>cerrar_todas()</code>.</td></tr>
+      <tr><td><code>AdaptadorBase</code></td><td>Contract implemented by every adapter: <code>buscar</code>, <code>iterar</code>, <code>insertar</code>, <code>actualizar</code>, <code>eliminar</code>, batch methods, <code>upsert</code>, <code>transaccion</code>, <code>probar_conexion</code> and <code>cerrar</code>.</td></tr>
+      <tr><td><code>Consulta</code></td><td>Shared query object with equality, inequality, comparison, membership and substring operators, ordering, pagination, cursors and projections.</td></tr>
+      <tr><td><code>FabricaAdaptadores</code></td><td>Turns a YAML entry (<code>tipo</code> plus connection fields) into the right adapter and wrapper stack.</td></tr>
+      <tr><td>Optional wrappers</td><td>Cache, schema validation, redaction, idempotency and observability applied per database by the factory.</td></tr>
+      <tr><td>CLI and API</td><td><code>oneconnector</code>/<code>oc</code> commands and an optional FastAPI service shipped in the repository.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>What it does not do</h2>
+  <div class="callout">OneConnector manages connections and data operations; it does not provision databases, create tables automatically or hide engine limitations. Tables, collections, indexes and keyspaces must already exist, and schema changes belong in explicit migrations.</div>
+  <p>Batch atomicity depends on the engine: SQL, memory and some NoSQL adapters provide atomic batches, while others execute sequentially. Cross-database consistency is handled by <code>Saga</code> with compensating actions, not by distributed transactions.</p>
+  <p>See <a href="features.html">Features</a> for the full capability list and <a href="architecture.html">Architecture</a> for the internal layers.</p>
+</main>
+
+<footer class="site-footer">
+  <div><strong>One contract. Multiple database engines.</strong></div>
+  <div class="links">
+    <a href="https://github.com/emilymontec/oneconnector">GitHub</a>
+    <a href="https://pypi.org/project/oneconnector/">PyPI</a>
+    <a href="getting-started.html">Getting Started</a>
+    <a href="documentation.html">Documentation</a>
+    <a href="license.html">License</a>
+  </div>
+</footer>
+</body>
+</html>

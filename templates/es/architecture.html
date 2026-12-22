@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneConnector — Arquitectura</title>
+<meta name="description" content="Arquitectura de OneConnector: gestor, fábrica, adaptadores, contrato de consulta y capas de envoltura.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="index.html">ONE<span>CONNECTOR</span></a>
+    <nav class="nav">
+      <a href="index.html">Inicio</a>
+      <a href="overview.html">Descripción</a>
+      <a href="features.html">Funcionalidades</a>
+      <a href="getting-started.html">Primeros pasos</a>
+      <a href="documentation.html">Documentación</a>
+      <a href="integrations.html">Integraciones</a>
+      <a class="active" href="architecture.html">Arquitectura</a>
+      <a href="community.html">Comunidad</a>
+      <a href="about-ocf.html">Acerca de OCF</a>
+      <a href="license.html">Licencia</a>
+    </nav>
+    <a class="lang-switch" href="../en/architecture.html">English</a>
+  </div>
+</header>
+
+<main>
+<h1>Arquitectura</h1>
+  <p class="lead">OneConnector separa las llamadas de la aplicación de los detalles del motor mediante un gestor, una fábrica, un contrato de adaptador compartido y capas opcionales de envoltura.</p>
+
+  <h2>Capas</h2>
+  <pre><code>Código de la aplicación
+   │  GestorBases.obtener("ventas").buscar("pedidos", Consulta(...))
+   ▼
+GestorBases (manager.py) ── carga config.py → FabricaAdaptadores
+   ▼
+Pila de envolturas (por base)
+   idempotencia → esquemas → redacción → caché → observabilidad
+   ▼
+Adaptador concreto (adapters/*.py)
+   ▼
+Driver / motor (SQLAlchemy, PyMongo, redis-py, boto3, ...)</code></pre>
+
+  <h2>Orden de las envolturas</h2>
+  <p>La fábrica envuelve cada adaptador primero con observabilidad (lo más cerca de la base real) y luego aplica las capas opcionales configuradas en el YAML. De dentro hacia fuera:</p>
+  <pre><code>adaptador real → observabilidad → caché → redacción → esquemas → idempotencia</code></pre>
+  <ul>
+    <li><strong>Observabilidad</strong> está siempre activa y mide el tiempo real de la base.</li>
+    <li><strong>Caché</strong> sirve lecturas repetidas desde Redis; las escrituras invalidan los resultados cacheados de la tabla.</li>
+    <li><strong>Redacción</strong> oculta los campos sensibles configurados en lecturas y en la auditoría.</li>
+    <li><strong>Esquemas</strong> validan los datos con Pydantic antes de que las escrituras lleguen a la base.</li>
+    <li><strong>Idempotencia</strong> queda en el exterior para que una escritura reintentada con una clave conocida devuelva el resultado guardado antes de validar o usar la caché.</li>
+  </ul>
+
+  <h2>Estructura del paquete</h2>
+  <table>
+    <thead><tr><th>Ruta</th><th>Responsabilidad</th></tr></thead>
+    <tbody>
+      <tr><td><code>src/oneconnector/manager.py</code></td><td><code>GestorBases</code>: registro, carga de configuración, obtención, transacciones, health checks y cierre.</td></tr>
+      <tr><td><code>src/oneconnector/config.py</code></td><td>Carga de YAML y resolución de <code>${VAR}</code> desde el entorno y <code>.env</code>.</td></tr>
+      <tr><td><code>src/oneconnector/factory.py</code></td><td>Construye adaptadores según <code>tipo</code> y compone las capas de envoltura.</td></tr>
+      <tr><td><code>src/oneconnector/base_adapter.py</code></td><td>Contrato abstracto, límites por defecto, comportamiento genérico de lotes/upsert/transacciones y declaración de capacidades.</td></tr>
+      <tr><td><code>src/oneconnector/consulta.py</code></td><td><code>Consulta</code>, operadores, ordenamiento, cursor, proyección y claves estables de caché.</td></tr>
+      <tr><td><code>src/oneconnector/adapters/</code></td><td>Adaptadores concretos para SQL, MongoDB, Redis, Firebase, DynamoDB, Elasticsearch, Cassandra y memoria.</td></tr>
+      <tr><td><code>cache.py</code>, <code>redaccion.py</code>, <code>esquema.py</code>, <code>idempotencia.py</code>, <code>observabilidad.py</code></td><td>Implementaciones de las envolturas opcionales y utilidades de esquemas.</td></tr>
+      <tr><td><code>saga.py</code></td><td><code>Saga</code> y <code>Paso</code> para compensación entre bases con reintentos y límites de tiempo.</td></tr>
+      <tr><td><code>auth.py</code>, <code>rate_limit.py</code>, <code>auditoria.py</code></td><td>API keys, permisos por cliente, rate limiting y auditoría para el servicio HTTP.</td></tr>
+      <tr><td><code>cli.py</code></td><td>Implementación de los comandos <code>oneconnector</code>/<code>oc</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Decisiones de diseño</h2>
+  <div class="grid">
+    <div class="card"><h3>Capacidades explícitas</h3><p>Cada adaptador declara operadores y funciones soportadas; las peticiones no soportadas fallan con errores claros.</p></div>
+    <div class="card"><h3>Seguro por defecto</h3><p>Se validan los identificadores de tablas y columnas; los valores de filtro pasan por los mecanismos de parámetros del driver.</p></div>
+    <div class="card"><h3>Tablas SQL reflejadas</h3><p>Los adaptadores SQL reflejan las tablas existentes en tiempo de ejecución; los cambios de esquema quedan en migraciones explícitas.</p></div>
+    <div class="card"><h3>Funciones componibles</h3><p>Las envolturas agregan comportamiento por base sin cambiar las llamadas de la aplicación.</p></div>
+    <div class="card"><h3>Aislamiento de fallos</h3><p>Una base que no conecta se registra y se omite para que la aplicación pueda arrancar igualmente.</p></div>
+    <div class="card"><h3>Adaptadores extensibles</h3><p>Un motor nuevo solo necesita un archivo de adaptador que pase la suite de contrato compartida.</p></div>
+  </div>
+
+  <h2>Código fuente</h2>
+  <p>Revisa la implementación en <a href="https://github.com/emilymontec/oneconnector/tree/main/src/oneconnector">github.com/emilymontec/oneconnector/src/oneconnector</a>.</p>
+</main>
+
+<footer class="site-footer">
+  <div><strong>Un contrato. Múltiples motores de base de datos.</strong></div>
+  <div class="links">
+    <a href="https://github.com/emilymontec/oneconnector">GitHub</a>
+    <a href="https://pypi.org/project/oneconnector/">PyPI</a>
+    <a href="getting-started.html">Primeros pasos</a>
+    <a href="documentation.html">Documentación</a>
+    <a href="license.html">Licencia</a>
+  </div>
+</footer>
+</body>
+</html>

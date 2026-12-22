@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneConnector — Primeros pasos</title>
+<meta name="description" content="Instala OneConnector, configura una base de datos y ejecuta tu primer programa.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="index.html">ONE<span>CONNECTOR</span></a>
+    <nav class="nav">
+      <a href="index.html">Inicio</a>
+      <a href="overview.html">Descripción</a>
+      <a href="features.html">Funcionalidades</a>
+      <a class="active" href="getting-started.html">Primeros pasos</a>
+      <a href="documentation.html">Documentación</a>
+      <a href="integrations.html">Integraciones</a>
+      <a href="architecture.html">Arquitectura</a>
+      <a href="community.html">Comunidad</a>
+      <a href="about-ocf.html">Acerca de OCF</a>
+      <a href="license.html">Licencia</a>
+    </nav>
+    <a class="lang-switch" href="../en/getting-started.html">English</a>
+  </div>
+</header>
+
+<main>
+<h1>Primeros pasos</h1>
+  <p class="lead">Esta guía va de la instalación a un programa funcional contra una base real, y muestra cómo probar el mismo contrato sin ningún servidor.</p>
+
+  <h2>Requisitos</h2>
+  <ul>
+    <li>Python 3.11 o superior.</li>
+    <li>Una base existente con al menos una tabla o colección.</li>
+    <li>No se necesita base para probar el adaptador en memoria.</li>
+  </ul>
+
+  <h2>Instalar</h2>
+  <p>Instala el paquete y el extra opcional del driver del motor que uses:</p>
+  <pre><code>python -m pip install "oneconnector[postgresql]"
+python -m pip install "oneconnector[postgresql,mongodb,redis]"
+
+# Extras adicionales
+python -m pip install "oneconnector[api]"          # dependencias del servicio FastAPI
+python -m pip install "oneconnector[migraciones]"  # migraciones Alembic
+python -m pip install "oneconnector[todos]"        # todos los motores, API y migraciones</code></pre>
+
+  <h2>Configurar</h2>
+  <p>Declara las bases en <code>config/databases.yaml</code> (seguro de versionar) y guarda los secretos en <code>.env</code> (nunca se sube). Los marcadores <code>${VAR}</code> se resuelven desde el entorno.</p>
+  <pre><code>bases_datos:
+  ventas:
+    tipo: postgresql
+    url: ${PG_VENTAS_URL}
+    pool_size: 5
+  logs:
+    tipo: mongodb
+    url: ${MONGO_LOGS_URL}
+    base: logs</code></pre>
+  <pre><code>PG_VENTAS_URL=postgresql+psycopg2://usuario:clave@localhost:5432/ventas
+MONGO_LOGS_URL=mongodb://usuario:clave@localhost:27017</code></pre>
+  <div class="callout">La tabla debe existir ya en la base. OneConnector gestiona conexiones y operaciones de datos; no aprovisiona infraestructura. Los adaptadores SQL reflejan tablas existentes a propósito, para que todo cambio de esquema pase por una migración explícita.</div>
+
+  <h2>Primer programa</h2>
+  <pre><code>from oneconnector import GestorBases
+
+gestor = GestorBases()
+gestor.cargar_desde_config("config/databases.yaml", ".env")
+
+try:
+    ventas = gestor.obtener("ventas")
+    id_pedido = ventas.insertar("pedidos", {"cliente": "Ana", "total": 120})
+    pedidos = ventas.buscar("pedidos", {"cliente": "Ana"})
+    ventas.actualizar("pedidos", {"id": id_pedido}, {"estado": "pagado"})
+    print(pedidos)
+finally:
+    gestor.cerrar_todas()</code></pre>
+  <p>Si una base configurada falla al conectar, el fallo se registra y las demás se cargan igualmente. Comprueba la disponibilidad con <code>gestor.probar_todas()</code> o <code>"ventas" in gestor</code>.</p>
+
+  <h2>Probar sin base de datos</h2>
+  <p><code>AdaptadorMemoria</code> no necesita servidor, URL ni credenciales, y soporta el contrato de consulta compartido más transacciones reales de un solo proceso:</p>
+  <pre><code>from oneconnector import GestorBases
+from oneconnector.adapters.memoria_adapter import AdaptadorMemoria
+
+gestor = GestorBases()
+gestor.registrar("local", AdaptadorMemoria())
+
+local = gestor.obtener("local")
+local.insertar("notes", {"text": "First test"})
+print(local.buscar("notes"))
+gestor.cerrar_todas()</code></pre>
+  <p>Su contenido desaparece cuando termina el proceso; usa SQLite u otro motor persistente cuando los datos deban conservarse.</p>
+
+  <h2>Siguientes pasos</h2>
+  <div class="toc">
+    <a class="toc-item" href="documentation.html"><span class="num">01</span><h3>Documentación</h3><p>Referencia técnica de adaptadores, consultas, CLI y API HTTP.</p></a>
+    <a class="toc-item" href="integrations.html"><span class="num">02</span><h3>Integraciones</h3><p>Motores, drivers y servicios compatibles.</p></a>
+    <a class="toc-item" href="architecture.html"><span class="num">03</span><h3>Arquitectura</h3><p>Cómo encajan el gestor, la fábrica, los adaptadores y las capas.</p></a>
+    <a class="toc-item" href="databases.html"><span class="num">04</span><h3>Bases de datos</h3><p>Detalles de configuración y adaptador en memoria.</p></a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div><strong>Un contrato. Múltiples motores de base de datos.</strong></div>
+  <div class="links">
+    <a href="https://github.com/emilymontec/oneconnector">GitHub</a>
+    <a href="https://pypi.org/project/oneconnector/">PyPI</a>
+    <a href="getting-started.html">Primeros pasos</a>
+    <a href="documentation.html">Documentación</a>
+    <a href="license.html">Licencia</a>
+  </div>
+</footer>
+</body>
+</html>

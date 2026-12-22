@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneConnector — Features</title>
+<meta name="description" content="OneConnector features: engines, query contract, consistency tools and optional capabilities.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="index.html">ONE<span>CONNECTOR</span></a>
+    <nav class="nav">
+      <a href="index.html">Home</a>
+      <a href="overview.html">Overview</a>
+      <a class="active" href="features.html">Features</a>
+      <a href="getting-started.html">Getting Started</a>
+      <a href="documentation.html">Documentation</a>
+      <a href="integrations.html">Integrations</a>
+      <a href="architecture.html">Architecture</a>
+      <a href="community.html">Community</a>
+      <a href="about-ocf.html">About OCF</a>
+      <a href="license.html">License</a>
+    </nav>
+    <a class="lang-switch" href="../es/features.html">Español</a>
+  </div>
+</header>
+
+<main>
+<h1>Features</h1>
+  <p class="lead">Everything below is implemented in the current library and configured per database without rewriting CRUD callsites.</p>
+
+  <div class="grid">
+    <div class="card"><h3>Multiple engines</h3><p>SQL, document, key-value, search, wide-column, Firebase and in-memory adapters behind one interface.</p></div>
+    <div class="card"><h3>Shared query contract</h3><p>Filters, sorting, pagination, cursors and projections — with honest capability errors when an engine cannot comply.</p></div>
+    <div class="card"><h3>Composable features</h3><p>Caching, Pydantic validation, redaction, idempotency and observability wrappers configured per database.</p></div>
+    <div class="card"><h3>Consistency tools</h3><p>Batch writes, <code>upsert()</code>, real single-engine transactions and Saga orchestration across engines.</p></div>
+    <div class="card"><h3>Ready-to-use tools</h3><p><code>oneconnector</code>/<code>oc</code> CLI, optional FastAPI service, schema introspection and Prometheus/OpenTelemetry hooks.</p></div>
+    <div class="card"><h3>Production-minded</h3><p>API keys, per-client permissions, rate limiting, audit logging, identifier validation and security checks in CI.</p></div>
+  </div>
+
+  <h2>Query contract</h2>
+  <p>The same <code>Consulta</code> object works on every adapter. A plain dictionary is shorthand for equality filters.</p>
+  <pre><code>from oneconnector import Consulta
+
+consulta = (
+    Consulta()
+    .mayor_que("total", 50)
+    .igual("estado", "pagado")
+    .ordenar("total", "desc")
+    .paginar(limite=20)
+    .seleccionar("id", "total", "estado")
+)
+pedidos = ventas.buscar("pedidos", consulta)</code></pre>
+  <table>
+    <thead><tr><th>Feature</th><th>Methods / fields</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Operators</td><td><code>igual</code>, <code>distinto</code>, <code>mayor_que</code>, <code>menor_que</code>, <code>en_lista</code>, <code>contiene</code></td><td>Each adapter declares supported operators and raises <code>OperadorNoSoportado</code> for the rest.</td></tr>
+      <tr><td>Ordering</td><td><code>ordenar(campo, "asc"|"desc")</code></td><td>Not available on adapters that do not support ordering.</td></tr>
+      <tr><td>Pagination</td><td><code>paginar(limite, desde)</code></td><td><code>buscar()</code> returns at most 100 records by default; use <code>Consulta().todos()</code> intentionally.</td></tr>
+      <tr><td>Cursor pagination</td><td><code>desde_cursor(valor)</code>, <code>siguiente_cursor()</code></td><td>Keyset pagination; requires an explicit order and no <code>desde</code>. Not supported by Firestore adapter.</td></tr>
+      <tr><td>Projection</td><td><code>seleccionar(*campos)</code></td><td>Returns only the selected fields.</td></tr>
+      <tr><td>Streaming</td><td><code>iterar(tabla, tamano_lote=1000)</code></td><td>Iterates all matching records in batches using a cursor field.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Consistency tools</h2>
+  <table>
+    <thead><tr><th>Need</th><th>Tool</th><th>Guarantee</th></tr></thead>
+    <tbody>
+      <tr><td>Several operations on the same engine</td><td><code>with gestor.transaccion("ventas") as tx:</code></td><td>Real database rollback where supported (SQL and memory adapters).</td></tr>
+      <tr><td>Sequence of operations across engines</td><td><code>Saga</code> + <code>Paso</code></td><td>Compensating actions in reverse order; not atomic, but avoids silently orphaned data. Steps support retries, backoff and time budgets.</td></tr>
+      <tr><td>Bulk writes</td><td><code>insertar_muchos()</code>, <code>actualizar_muchos()</code></td><td>Generic sequential implementation by default; adapters that can be atomic override it.</td></tr>
+      <tr><td>Insert or update</td><td><code>upsert()</code></td><td>Returns <code>ResultadoUpsert</code>; native and atomic in MongoDB, generic elsewhere.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Optional capabilities</h2>
+  <table>
+    <thead><tr><th>Capability</th><th>What it provides</th></tr></thead>
+    <tbody>
+      <tr><td>Redis cache</td><td>TTL-based caching for repeated reads; writes invalidate cached table results.</td></tr>
+      <tr><td>Pydantic schemas</td><td>Validate insert and update data before it reaches the database.</td></tr>
+      <tr><td>Sensitive-field redaction</td><td>Mask selected fields in returned records and audit output, including inside transactions.</td></tr>
+      <tr><td>Idempotency</td><td>Reuse a prior write result when a caller retries with the same <code>clave_idempotencia</code>.</td></tr>
+      <tr><td>Observability</td><td>Prometheus metrics and OpenTelemetry tracing around adapter operations.</td></tr>
+      <tr><td>Retries</td><td>Automatic retry policies for transient failures on supported adapters.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Tooling</h2>
+  <pre><code>oneconnector listar
+oneconnector probar --base ventas
+oneconnector consultar ventas pedidos --limite 5 --formato json
+oneconnector generar-esquema --base ventas --tabla pedidos
+oneconnector --version</code></pre>
+  <p>The optional FastAPI service exposes <code>/salud/viva</code>, <code>/salud/lista</code>, <code>/metricas</code> and data routes protected by <code>X-API-Key</code> with per-client, per-database, per-table and per-operation permissions. See <a href="cli-api.html">CLI &amp; API</a>.</p>
+</main>
+
+<footer class="site-footer">
+  <div><strong>One contract. Multiple database engines.</strong></div>
+  <div class="links">
+    <a href="https://github.com/emilymontec/oneconnector">GitHub</a>
+    <a href="https://pypi.org/project/oneconnector/">PyPI</a>
+    <a href="getting-started.html">Getting Started</a>
+    <a href="documentation.html">Documentation</a>
+    <a href="license.html">License</a>
+  </div>
+</footer>
+</body>
+</html>

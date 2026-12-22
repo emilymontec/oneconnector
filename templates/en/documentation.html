@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneConnector — Documentation</title>
+<meta name="description" content="Technical documentation for OneConnector: guides, API reference, query contract and errors.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="index.html">ONE<span>CONNECTOR</span></a>
+    <nav class="nav">
+      <a href="index.html">Home</a>
+      <a href="overview.html">Overview</a>
+      <a href="features.html">Features</a>
+      <a href="getting-started.html">Getting Started</a>
+      <a class="active" href="documentation.html">Documentation</a>
+      <a href="integrations.html">Integrations</a>
+      <a href="architecture.html">Architecture</a>
+      <a href="community.html">Community</a>
+      <a href="about-ocf.html">About OCF</a>
+      <a href="license.html">License</a>
+    </nav>
+    <a class="lang-switch" href="../es/documentation.html">Español</a>
+  </div>
+</header>
+
+<main>
+<h1>Documentation</h1>
+  <p class="lead">Technical reference for the implemented library, its configuration format, adapters, query object, CLI and optional HTTP API.</p>
+
+  <h2>Detailed guides</h2>
+  <div class="toc">
+    <a class="toc-item" href="databases.html"><span class="num">01</span><h3>Databases</h3><p>Supported engines, install extras, configuration and the in-memory adapter.</p></a>
+    <a class="toc-item" href="queries.html"><span class="num">02</span><h3>Queries</h3><p>The shared query object, pagination, batch writes, transactions vs. Saga and optional capabilities.</p></a>
+    <a class="toc-item" href="cli-api.html"><span class="num">03</span><h3>CLI &amp; API</h3><p>Command-line tool and the optional FastAPI service with auth and observability.</p></a>
+    <a class="toc-item" href="deploy.html"><span class="num">04</span><h3>Deploy</h3><p>Deployment options, production security checklist and development workflow.</p></a>
+  </div>
+
+  <h2>Adapter API</h2>
+  <table>
+    <thead><tr><th>Method</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>buscar(tabla, filtro=None)</code></td><td>Returns matching records. <code>filtro</code> accepts a dict of equality conditions or a <code>Consulta</code>.</td></tr>
+      <tr><td><code>iterar(tabla, filtro=None, tamano_lote=1000, campo_cursor="id")</code></td><td>Generates all matching records in batches using cursor pagination.</td></tr>
+      <tr><td><code>insertar(tabla, datos)</code></td><td>Inserts one record and returns the generated id when available.</td></tr>
+      <tr><td><code>actualizar(tabla, filtro, datos)</code></td><td>Updates matching records and returns how many were modified.</td></tr>
+      <tr><td><code>eliminar(tabla, filtro)</code></td><td>Deletes matching records and returns how many were removed.</td></tr>
+      <tr><td><code>insertar_muchos(tabla, lista)</code></td><td>Inserts multiple records and returns their ids in order.</td></tr>
+      <tr><td><code>actualizar_muchos(tabla, actualizaciones)</code></td><td>Applies a list of <code>(filtro, datos)</code> pairs and returns the total modified.</td></tr>
+      <tr><td><code>upsert(tabla, filtro, datos)</code></td><td>Updates if the equality filter matches, otherwise inserts. Returns <code>ResultadoUpsert</code>.</td></tr>
+      <tr><td><code>transaccion()</code></td><td>Context manager for a real multi-operation transaction where supported.</td></tr>
+      <tr><td><code>probar_conexion()</code></td><td>Returns whether the database responds.</td></tr>
+      <tr><td><code>cerrar()</code></td><td>Closes the connection in an orderly manner.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Query object</h2>
+  <p><code>Consulta</code> is chainable: <code>igual</code>, <code>distinto</code>, <code>mayor_que</code>, <code>menor_que</code>, <code>en_lista</code>, <code>contiene</code>, <code>ordenar</code>, <code>paginar</code>, <code>seleccionar</code>, <code>desde_cursor</code> and <code>todos</code>. See <a href="queries.html">Queries</a> for capability details per engine.</p>
+
+  <h2>Configuration</h2>
+  <p><code>GestorBases.cargar_desde_config(ruta_yaml="config/databases.yaml", ruta_env=".env")</code> loads YAML, resolves <code>${VAR}</code> placeholders from the environment and creates one adapter per entry. Environment variables already exported in the process take precedence over <code>.env</code>. Missing placeholders raise <code>ErrorDeConfiguracion</code>; a database that fails to connect is logged and skipped.</p>
+
+  <h2>Errors</h2>
+  <p>All exceptions inherit from <code>ErrorConectorDB</code>:</p>
+  <ul>
+    <li><code>BaseDeDatosNoRegistrada</code>, <code>TipoDeBaseNoSoportado</code>, <code>ErrorDeConexion</code>, <code>ErrorDeConfiguracion</code></li>
+    <li><code>OperadorNoSoportado</code>, <code>ErrorDeConsulta</code>, <code>ErrorDeValidacion</code></li>
+    <li><code>ErrorDeTransaccionNoSoportada</code>, <code>ErrorDeSagaTiempoExcedido</code></li>
+    <li><code>ErrorDeSeguridad</code>, <code>ErrorDeAutenticacion</code>, <code>ErrorDePermiso</code>, <code>ErrorLimiteDePeticionesExcedido</code></li>
+  </ul>
+
+  <h2>More references</h2>
+  <ul>
+    <li><a href="https://github.com/emilymontec/oneconnector/blob/main/README.md">README</a> — project overview and examples.</li>
+    <li><a href="https://github.com/emilymontec/oneconnector/blob/main/config/databases.example.yaml">databases.example.yaml</a> — full configuration reference.</li>
+    <li><a href="https://github.com/emilymontec/oneconnector/blob/main/.env.example">.env.example</a> — environment variable names.</li>
+    <li><a href="https://github.com/emilymontec/oneconnector/blob/main/CHANGELOG.md">CHANGELOG</a> — release history.</li>
+  </ul>
+</main>
+
+<footer class="site-footer">
+  <div><strong>One contract. Multiple database engines.</strong></div>
+  <div class="links">
+    <a href="https://github.com/emilymontec/oneconnector">GitHub</a>
+    <a href="https://pypi.org/project/oneconnector/">PyPI</a>
+    <a href="getting-started.html">Getting Started</a>
+    <a href="documentation.html">Documentation</a>
+    <a href="license.html">License</a>
+  </div>
+</footer>
+</body>
+</html>

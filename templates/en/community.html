@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneConnector — Community</title>
+<meta name="description" content="Contributing to OneConnector: issues, pull requests, development workflow and new adapters.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="index.html">ONE<span>CONNECTOR</span></a>
+    <nav class="nav">
+      <a href="index.html">Home</a>
+      <a href="overview.html">Overview</a>
+      <a href="features.html">Features</a>
+      <a href="getting-started.html">Getting Started</a>
+      <a href="documentation.html">Documentation</a>
+      <a href="integrations.html">Integrations</a>
+      <a href="architecture.html">Architecture</a>
+      <a class="active" href="community.html">Community</a>
+      <a href="about-ocf.html">About OCF</a>
+      <a href="license.html">License</a>
+    </nav>
+    <a class="lang-switch" href="../es/community.html">Español</a>
+  </div>
+</header>
+
+<main>
+<h1>Community</h1>
+  <p class="lead">OneConnector is developed in the open as an independent technical project within the One Common Foundation community ecosystem. Contributions, bug reports and documentation improvements are welcome.</p>
+
+  <h2>Ways to participate</h2>
+  <div class="grid">
+    <div class="card"><h3>Report issues</h3><p>Open an issue on GitHub with steps to reproduce, expected behavior, actual behavior and environment details.</p></div>
+    <div class="card"><h3>Propose features</h3><p>Describe the use case and the engine involved before proposing changes to the shared contract.</p></div>
+    <div class="card"><h3>Send pull requests</h3><p>Keep changes focused, add or update tests and make sure quality checks pass.</p></div>
+    <div class="card"><h3>Improve documentation</h3><p>Fix examples, clarify configuration or add notes for the engines you use.</p></div>
+    <div class="card"><h3>Write adapters</h3><p>Add support for a new engine by implementing <code>AdaptadorBase</code> and passing the contract suite.</p></div>
+    <div class="card"><h3>Review and test</h3><p>Try changes against real databases and report results in the pull request.</p></div>
+  </div>
+
+  <h2>Development workflow</h2>
+  <pre><code>git clone https://github.com/emilymontec/oneconnector.git
+cd oneconnector
+python -m venv .venv
+# Linux/macOS:
+source .venv/bin/activate
+# Windows PowerShell:
+# .venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt</code></pre>
+  <p>Create a branch for your change, commit with a clear message and open a pull request against <code>main</code>.</p>
+
+  <h2>Quality checks</h2>
+  <pre><code>pytest tests --ignore=tests/integracion
+ruff check src tests api scripts migrations benchmarks
+ruff format --check src tests api scripts migrations benchmarks
+mypy src/oneconnector
+
+# Integration tests use real databases in containers and require Docker:
+pytest tests/integracion -m integracion -v</code></pre>
+  <p>CI runs lint, type checks, security analysis (<code>bandit</code>, <code>pip-audit</code>), unit tests, integration tests and a combined coverage job with an 80% minimum. Shortcuts are available through <code>make test</code>, <code>make lint</code> and <code>make demo</code>.</p>
+
+  <h2>Adding a new engine</h2>
+  <p>A new engine normally needs one adapter file under <code>src/oneconnector/adapters/</code> and one line in the factory. The adapter must pass the shared contract suite (<code>tests/contrato_adaptador.py</code>), declare its supported operators and feature flags, and document any engine-specific guarantees. The package ships a template and a step-by-step guide for writing a new adapter.</p>
+
+  <h2>Human-AI collaboration</h2>
+  <p>OCF encourages using AI as a development collaborator for architecture, implementation, tests, documentation and review. AI-generated work remains subject to human review, validation and responsibility, and OneConnector prioritizes developer usability over dependence on a specific AI provider or coding agent.</p>
+
+  <h2>Links</h2>
+  <ul>
+    <li><a href="https://github.com/emilymontec/oneconnector">Repository</a></li>
+    <li><a href="https://github.com/emilymontec/oneconnector/issues">Issues and feature requests</a></li>
+    <li><a href="https://github.com/emilymontec/oneconnector/releases">Releases</a></li>
+  </ul>
+  <div class="callout">Please avoid opening public issues for security-sensitive reports; contact the maintainers through GitHub first so the issue can be handled responsibly.</div>
+</main>
+
+<footer class="site-footer">
+  <div><strong>One contract. Multiple database engines.</strong></div>
+  <div class="links">
+    <a href="https://github.com/emilymontec/oneconnector">GitHub</a>
+    <a href="https://pypi.org/project/oneconnector/">PyPI</a>
+    <a href="getting-started.html">Getting Started</a>
+    <a href="documentation.html">Documentation</a>
+    <a href="license.html">License</a>
+  </div>
+</footer>
+</body>
+</html>
