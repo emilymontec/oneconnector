@@ -322,4 +322,6 @@ y las 170 pruebas unitarias quedan en verde de forma reproducible.
 - Pruebas unitarias con adaptadores falsos.
 - CI con GitHub Actions y Docker Compose.
 
-[1.0.0]: https://github.com/tu-usuario/oneconnector/releases/tag/v1.0.0
+[1.0.2]: https://github.com/emilymontec/oneconnector/releases/tag/v1.0.2
+[1.0.1]: https://github.com/emilymontec/oneconnector/releases/tag/v1.0.1
+[1.0.0]: https://github.com/emilymontec/oneconnector/releases/tag/v1.0.0
