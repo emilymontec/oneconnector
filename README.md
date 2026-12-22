@@ -8,16 +8,20 @@
 </p>
 
 <p align="center">
-  <a href="https://emilymontec.github.io/oneconnector/en/index.html">Quickstart</a> ·
-  <a href="https://emilymontec.github.io/oneconnector/en/databases.html">Databases</a> ·
-  <a href="https://emilymontec.github.io/oneconnector/en/queries.html">Queries</a> ·
-  <a href="https://emilymontec.github.io/oneconnector/en/queries.html">Capabilities</a> ·
-  <a href="https://emilymontec.github.io/oneconnector/en/cli-api.html">CLI and API</a> ·
-  <a href="https://emilymontec.github.io/oneconnector/en/deploy.html">Development</a>
+  <a href="https://emilymontec.github.io/oneconnector/en/index.html">Home</a> ·
+  <a href="https://emilymontec.github.io/oneconnector/en/overview.html">Overview</a> ·
+  <a href="https://emilymontec.github.io/oneconnector/en/features.html">Features</a> ·
+  <a href="https://emilymontec.github.io/oneconnector/en/getting-started.html">Getting Started</a> ·
+  <a href="https://emilymontec.github.io/oneconnector/en/documentation.html">Documentation</a> ·
+  <a href="https://emilymontec.github.io/oneconnector/en/integrations.html">Integrations</a> ·
+  <a href="https://emilymontec.github.io/oneconnector/en/architecture.html">Architecture</a> ·
+  <a href="https://emilymontec.github.io/oneconnector/en/community.html">Community</a> ·
+  <a href="https://emilymontec.github.io/oneconnector/en/about-ocf.html">About OCF</a> ·
+  <a href="https://emilymontec.github.io/oneconnector/en/license.html">License</a>
 </p>
 
 <p align="center">
-<img src="https://img.shields.io/badge/python-+3.12-c6ff2e?style=flat-square">
+<img src="https://img.shields.io/badge/python-+3.11-c6ff2e?style=flat-square">
 <img src="https://img.shields.io/badge/frontend-html5/css3-0b0c0a?style=flat-square">
 </p>
 
@@ -60,7 +64,7 @@ Connect one or several databases through `GestorBases`. Keep CRUD calls
 consistent while each configured source uses its own adapter, driver,
 and wrapper stack.
 
-**[→ Go to the quickstart](https://emilymontec.github.io/oneconnector/en/index.html)**
+**[→ Go to Getting Started](https://emilymontec.github.io/oneconnector/en/getting-started.html)**
 
 </td>
 <td width="50%" valign="top">
@@ -93,7 +97,7 @@ Follow the end-to-end guide: installation, configuration, first use,
 Docker Compose, systemd + uvicorn, secrets, and a production security
 checklist.
 
-**[→ Open GUIA.md](GUIA.md)**
+**[→ Open the deploy guide](https://emilymontec.github.io/oneconnector/en/deploy.html)**
 
 </td>
 </tr>
@@ -476,13 +480,25 @@ pytest tests/integracion -m integracion -v
 GitHub Actions runs lint, type checks, security analysis, unit tests,
 and integration tests. The coverage job combines unit and integration
 data before enforcing the configured minimum (80%). A `Makefile` also
-provides shortcuts: `make test`, `make lint`, `make demo`.
+provides shortcuts: `make test` and `make lint`.
 
 A new engine only needs one adapter file that passes the shared
 contract suite (`tests/contrato_adaptador.py`).
 
+## License and attribution
+
+OneConnector is released under the [Apache License 2.0](LICENSE).
+See the [License page](https://emilymontec.github.io/oneconnector/en/license.html)
+for a summary of the terms and conditions of use.
+
+**Part of One Common Foundation (OCF)** — a collaborative community
+ecosystem exploring technology, science and intelligence through
+human-AI collaboration. OneConnector is an independent project within
+that ecosystem; see [About OCF](https://emilymontec.github.io/oneconnector/en/about-ocf.html).
+
 ## Links
 
+- [Website](https://emilymontec.github.io/oneconnector/en/index.html)
 - [Releases](https://github.com/emilymontec/oneconnector/releases)
 - [Issues and feature requests](https://github.com/emilymontec/oneconnector/issues)
 
