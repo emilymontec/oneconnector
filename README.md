@@ -10,14 +10,10 @@
 <p align="center">
   <a href="https://emilymontec.github.io/oneconnector/en/index.html">Home</a> ·
   <a href="https://emilymontec.github.io/oneconnector/en/overview.html">Overview</a> ·
-  <a href="https://emilymontec.github.io/oneconnector/en/features.html">Features</a> ·
   <a href="https://emilymontec.github.io/oneconnector/en/getting-started.html">Getting Started</a> ·
   <a href="https://emilymontec.github.io/oneconnector/en/documentation.html">Documentation</a> ·
-  <a href="https://emilymontec.github.io/oneconnector/en/integrations.html">Integrations</a> ·
-  <a href="https://emilymontec.github.io/oneconnector/en/architecture.html">Architecture</a> ·
   <a href="https://emilymontec.github.io/oneconnector/en/community.html">Community</a> ·
-  <a href="https://emilymontec.github.io/oneconnector/en/about-ocf.html">About OCF</a> ·
-  <a href="https://emilymontec.github.io/oneconnector/en/license.html">License</a>
+  <a href="https://emilymontec.github.io/oneconnector/en/about-ocf.html">About OCF</a>
 </p>
 
 <p align="center">
